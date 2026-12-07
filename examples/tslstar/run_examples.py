@@ -24,20 +24,30 @@ STAR = ROOT / "examples" / "tslstar"
 G, R = T.GOALS, T.TR
 
 
-def cfg(label, extra=(), unsat=False, some=(), none=()):
+def cfg(label, extra=(), unsat=False, some=(), none=(), slack=0,
+        ext="ext.lp"):
     """extra: extra modules (traffic rules, goals).
     unsat: we expect NO scenario at all.
     some:  events that must occur in at least one scenario.
-    none:  events that must not occur in any scenario."""
+    none:  events that must not occur in any scenario.
+    slack: extra steps added to the shortest horizon for the event checks
+           (a red-light run needs the light to switch first, so it only
+           appears one step after the shortest scenario).
+    ext:   which TSL* initial/goal file of the example to use."""
     return dict(label=label, extra=list(extra), unsat=unsat,
-                some=list(some), none=list(none))
+                some=list(some), none=list(none), slack=slack, ext=ext)
 
 
 EXAMPLES = {
     "ex16": [  # SIMPLE EXAMPLE: 1 lane, 1 crosswalk, 1 traffic light, 1 pedestrian, 1 car
         # at the shortest horizon only a pedestrian on red appears; red_run needs +1 step
         cfg("TR off", [], some=["ped_red"]),
+        cfg("TR off, slack 1", [], some=["red_run", "ped_red"], slack=1),
+        cfg("TR3 only, slack 1", [R["TR3"]], some=["ped_red"], none=["red_run"],
+            slack=1),
         cfg("TR3+TR4", [R["TR3"], R["TR4"]], none=["red_run", "ped_red"]),
+        cfg("TR3+TR4, slack 1", [R["TR3"], R["TR4"]], none=["red_run", "ped_red"],
+            slack=1),
         cfg("TR3+TR4, goal=conflict", [R["TR3"], R["TR4"], G["conflict"]],
             some=["conflict"]),
     ],
@@ -59,22 +69,33 @@ EXAMPLES = {
         cfg("goal=conflict", [G["conflict"]], some=["conflict"]),
         cfg("goal=near_conflict", [G["near_conflict"]], some=["near_conflict"]),
     ],
-    "ex14": [  # overtaking + signalised crosswalk over 2 lanes
-        cfg("TR off", [], some=["red_run", "ped_red"]),
+    "ex14": [  # overtaking + signalised crosswalk over 2 lanes (both cars must cross it)
+        cfg("TR off", [], some=["red_run", "ped_red", "conflict"]),
         cfg("TR3+TR4", [R["TR3"], R["TR4"]], none=["red_run", "ped_red"]),
+        cfg("TR3+TR4, goal=conflict", [R["TR3"], R["TR4"], G["conflict"]],
+            some=["conflict"], none=["red_run", "ped_red"]),
+        cfg("TR3+TR4, goal=safe", [R["TR3"], R["TR4"], G["safe"]],
+            none=["conflict", "red_run", "ped_red"]),
     ],
     "ex15": [  # signalised crosswalk + unmarked crossing
         cfg("TR3+TR4 (jaywalking allowed)", [R["TR3"], R["TR4"]],
             some=["jaywalk"], none=["red_run", "ped_red"]),
         cfg("TR3+TR4+TR5 (no jaywalking)", [R["TR3"], R["TR4"], R["TR5"]],
             unsat=True),
+        # the jaywalker h2 meets a car: TR3/TR4 do not protect him (no signal on k2)
+        cfg("TR3+TR4, goal=jaywalker conflict",
+            [R["TR3"], R["TR4"], STAR / "ex15" / "goal_jaywalker_conflict.lp"],
+            some=["jaywalk", "conflict"], none=["red_run", "ped_red"]),
+        # TR5 only forbids unmarked crossings: h1 still crosses the marked k1
+        cfg("TR3+TR4+TR5, only h1 crosses", [R["TR3"], R["TR4"], R["TR5"]],
+            none=["jaywalk", "red_run", "ped_red"], ext="ext_h1_only.lp"),
     ],
 }
 
 
-def files_for(name, extra):
+def files_for(name, extra, ext="ext.lp"):
     d = STAR / name
-    return [d / "map_star.lp", d / "scenario.lp", d / "ext.lp", T.RULES,
+    return [d / "map_star.lp", d / "scenario.lp", d / ext, T.RULES,
             *T.MODULES, T.SHOW, T.SHOW_STAR, *extra]
 
 
@@ -108,7 +129,7 @@ def main():
             continue
         print(f"\n== {name} ==")
         for c in configs:
-            fs = files_for(name, c["extra"])
+            fs = files_for(name, c["extra"], c["ext"])
             h = T.shortest_horizon(fs, a.imax, a.timeout)
             problems = []
             if h is None:
@@ -121,11 +142,14 @@ def main():
                 r = T.telingo(fs, models=a.cap, imax=h, timeout=a.timeout)
                 n = len(r.traces)
                 n_txt = f"horizon {h}, {n}{'+' if r.capped else ''} scenarios"
+                he = h + c["slack"]          # horizon used for the event checks
+                if c["slack"]:
+                    n_txt += f" (events checked up to horizon {he})"
                 for ev in c["some"]:
-                    if T.event_query(fs, ev, "occurs", h, a.timeout) != "SAT":
+                    if T.event_query(fs, ev, "occurs", he, a.timeout) != "SAT":
                         problems.append(f"'{ev}' never occurs")
                 for ev in c["none"]:
-                    if T.event_query(fs, ev, "occurs", h, a.timeout) == "SAT":
+                    if T.event_query(fs, ev, "occurs", he, a.timeout) == "SAT":
                         problems.append(f"'{ev}' occurs but should not")
             tag = "OK  " if not problems else "FAIL"
             failed += bool(problems)
