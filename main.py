@@ -1,179 +1,95 @@
+"""Command line for solving TSL and TSL* scenarios.
+
+A thin layer over the library in lib/; all solving logic lives there.
+
+    # a paper example with plain TSL
+    python main.py --example ex2
+
+    # the same layout with the TSL* modules loaded (no new entities)
+    python main.py --example ex2 --star
+
+    # a TSL* example with traffic rules and a goal; print one scenario
+    python main.py --example ex12 --star --tr 3,4 --goal conflict -n 1 --show
+
+    # explicit files instead of an example name
+    python main.py --map my_map.lp --scenario my_scenario.lp my_ext.lp --star
+
+    # all scenarios up to 8 states, with clingo's statistics, as JSON
+    python main.py --example ex8 --star --horizon 8 --stats --json
+
+Exit code: 0 if a scenario exists, 1 if not, 2 on timeout or error.
 """
-The telingo module contains functions to translate and solve temporal logic
-programs.
 
-Classes:
-Application -- Main application class.
+import argparse
+import json
+import pathlib
+import sys
 
-Functions:
-imain -- Function to run the incremetal solving loop.
-main  -- Main function starting an extended clingo application.
-"""
+import lib
 
-from telingo import transformers as _tf
-from telingo import theory as _ty
 
-import sys as _sys
-import os
-import clingo as _clingo
-import clingo.ast as _ast
-from clingo.application import Application as _Application
-import textwrap as _textwrap
+def build_parser():
+    p = argparse.ArgumentParser(description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    src = p.add_mutually_exclusive_group(required=True)
+    src.add_argument("--example", help="example name, e.g. ex2 or ex12")
+    src.add_argument("--map", help="map file (with --scenario)")
+    p.add_argument("--scenario", nargs="+", default=[],
+                   help="scenario files: TSL part first, then TSL* extensions")
+    p.add_argument("--ext", default="ext.lp",
+                   help="extension file of a TSL* example (default ext.lp)")
+    p.add_argument("--star", "--str", action="store_true",
+                   help="load the TSL* modules")
+    p.add_argument("--tr", default="",
+                   help="traffic rules, e.g. 3,4 or TR3,TR5 (TSL* only)")
+    p.add_argument("--goal", action="append", default=[],
+                   help="conflict, near_conflict, safe or a goal file (repeatable)")
+    p.add_argument("--extra", nargs="+", default=[], help="further program files")
+    p.add_argument("-n", "--models", type=int, default=0,
+                   help="maximum number of scenarios (0 = all)")
+    p.add_argument("--imax", type=int, default=20, help="maximum number of states")
+    p.add_argument("--horizon", type=int, default=None,
+                   help="return all scenarios up to this many states")
+    p.add_argument("--timeout", type=int, default=120, help="seconds")
+    p.add_argument("--stats", action="store_true", help="collect clingo statistics")
+    out = p.add_mutually_exclusive_group()
+    out.add_argument("--show", action="store_true", help="print the scenarios")
+    out.add_argument("--json", action="store_true", help="print the result as JSON")
+    return p
 
-def imain(prg, future_sigs, program_parts, on_model, imin = 0, imax = None, istop = "SAT"):
-    """
-    Take a program object and runs the incremental main solving loop.
 
-    For each pair (name, arity) in future_sigs all atoms in the program base
-    with the time parameter referring to the future are set to false. For
-    example, given (p, 2) and atoms  p(x,1) in step 0, the atom would p(x,1)
-    would be set to false via an assumption. In the following time steps, it
-    would not be set to False.
+def main(argv=None):
+    p = build_parser()
+    a = p.parse_args(argv)
+    trs = [t.strip() for t in a.tr.split(",") if t.strip()]
+    try:
+        if a.example:
+            prob = lib.example(a.example, star=a.star, ext=a.ext, traffic_rules=trs,
+                               goals=a.goal, extra=a.extra)
+        else:
+            if not a.scenario:
+                p.error("--map needs --scenario")
+            prob = lib.Problem(pathlib.Path(a.map), [pathlib.Path(s) for s in a.scenario],
+                               a.star, trs, a.goal, [pathlib.Path(e) for e in a.extra])
+        r = lib.solve(prob, models=a.models, imax=a.imax, horizon=a.horizon,
+                      stats=a.stats, timeout=a.timeout)
+    except ValueError as e:
+        p.error(str(e))
 
-    The list program_parts contains all program parts appearing in the program
-    in form of triples (root, name, range) where root is either "initial" (time
-    step 0), "always" (time steps >= 0), or "dynamic" (time steps > 0) and
-    range is a list of integers for which the part has to be grounded
-    backwards. Given range [0, 1] and root "always", at each iteration the
-    program part would be grounded at horizon and horizon-1. The latter only if
-    the horizon is greater than 0.
+    if a.json:
+        print(json.dumps(r.to_json(), indent=2))
+    else:
+        model = "TSL*" if prob.star else "TSL"
+        print(f"{model}: {r.status}, {r.models}{'+' if r.capped else ''} scenario(s)"
+              + (f", {r.horizon} states" if r.horizon else "")
+              + (f", {r.time:.3f}s" if r.time is not None else f", {r.wall:.3f}s wall"))
+        if r.stats:
+            print("  " + ", ".join(f"{k} {v}" for k, v in r.stats.items()))
+        if a.show:
+            for i, t in enumerate(r.traces, 1):
+                print(f"\nscenario {i}\n{lib.format_trace(t)}")
+    return {"SAT": 0, "UNSAT": 1}.get(r.status, 2)
 
-    Arguments:
-    prg           -- Control object holding the program.
-    future_sigs   -- Signatures of predicates whose future incarnations have to
-                     be set to False.
-    program_parts -- Program parts to ground.
-    imin          -- Minimum number of iterations.
-    imax          -- Maximum number of iterations.
-    istop         -- When to stop.
-    """
-    f = _ty.Theory()
-    step, ret = 0, None
-    while ((imax is None or step < imax) and
-           (step == 0 or step < imin or (
-              (istop == "SAT"     and not ret.satisfiable) or
-              (istop == "UNSAT"   and not ret.unsatisfiable) or
-              (istop == "UNKNOWN" and not ret.unknown)))):
-        parts = []
-        for root_name, part_name, rng in program_parts:
-            for i in rng:
-                if ((step - i >= 0 and root_name == "always") or
-                    (step - i  > 0 and root_name == "dynamic") or
-                    (step - i == 0 and root_name == "initial")):
-                    parts.append((part_name, [_clingo.Number(step - i), _clingo.Number(step)]))
-        if step > 0:
-            prg.release_external(_clingo.Function("__final", [_clingo.Number(step-1)]))
-            prg.cleanup()
-        prg.ground(parts)
-        f.translate(step, prg)
-        prg.assign_external(_clingo.Function("__final", [_clingo.Number(step)]), True)
-        assumptions = []
-        for name, arity, positive in future_sigs:
-            for atom in prg.symbolic_atoms.by_signature(name, arity, positive):
-                if atom.symbol.arguments[-1].number > step:
-                    assumptions.append(-atom.literal)
-        ret, step = prg.solve(on_model=lambda m: on_model(m, step), assumptions=assumptions), step+1
-    return ret
-
-class Application(_Application):
-    """
-    Application object as accepted by clingo.clingo_main().
-
-    Rewrites the incoming temporal logic programs into incremental ASP programs
-    and solves them.
-    """
-    def __init__(self, rules=[], imin=0, imax=None, istop="SAT"):
-        """
-        Initializes the application setting the program name.
-
-        See clingo.clingo_main().
-        """
-        self.program_name = "telingo"
-        self.version = "2.1.1"
-
-        self.__imin = imin
-        self.__imax = imax
-        self.__istop = istop
-        self.horizon = 0
-        self.__rules = rules
-        self.models = []
-        self.ret = None
-        self.step = None
-
-    def __on_model(self, model, horizon):
-        """
-        Prints the atoms in a model grouped by state.
-
-        Arguments:
-        model -- The model to print.
-        horizon -- The number of states.
-        """
-        self.horizon = horizon
-        self.models.append(self.parse_model(model))
-    
-    def parse_model(self, model):
-        table = {}
-        answer_set = []
-        for sym in model.symbols(shown=True):
-            if sym.type == _clingo.SymbolType.Function and len(sym.arguments) > 0:
-                table.setdefault(sym.arguments[-1].number, []).append(_clingo.Function(sym.name, sym.arguments[:-1], sym.positive))
-        for step in range(self.horizon+1):
-            state = []
-            symbols = table.get(step, [])
-            for sym in sorted(symbols):
-                if not sym.name.startswith('__'):
-                    state.append(sym)
-            answer_set.append(state)
-        return answer_set
-
-    
-    def print_model(self, model, printer):
-        table = {}
-        for sym in model.symbols(shown=True):
-            if sym.type == _clingo.SymbolType.Function and len(sym.arguments) > 0:
-                table.setdefault(sym.arguments[-1].number, []).append(_clingo.Function(sym.name, sym.arguments[:-1], sym.positive))
-        for step in range(self.horizon+1):
-            symbols = table.get(step, [])
-            _sys.stdout.write(" State {}:".format(step))
-            sig = None
-            for sym in sorted(symbols):
-                if not sym.name.startswith('__'):
-                    if (sym.name, len(sym.arguments), sym.positive) != sig:
-                        _sys.stdout.write("\n ")
-                        sig = (sym.name, len(sym.arguments), sym.positive)
-                    _sys.stdout.write(" {}".format(sym))
-            _sys.stdout.write("\n")
-        return True
-
-    def main(self, prg, files):
-        """
-        Implements the incremental solving loop.
-
-        This function implements the Application.main() function as required by
-        clingo.clingo_main().
-        """
-        with _ast.ProgramBuilder(prg) as b:
-            # files = [open(f) for f in files]
-            # if len(files) == 0:
-            #     files.append(_sys.stdin)
-            future_sigs, program_parts = _tf.transform(self.__rules, b.add)
-
-        self.ret = imain(prg, future_sigs, program_parts, self.__on_model, self.__imin, self.__imax, self.__istop)
-
-def solve(map, vehilces, imin=0, imax=None, istop="SAT", horizon=True):
-    """
-    Run the telingo application.
-    """
-    rule = open(os.path.join(os.path.dirname(__file__), 'asp/rules.lp')).read()
-    show = open(os.path.join(os.path.dirname(__file__), 'asp/show.lp')).read()
-    rules = [rule, map, vehilces, show]
-    if horizon:
-        rules.append(open(os.path.join(os.path.dirname(__file__), 'asp/horizon.lp')).read())
-    app = Application(rules, imin, imax, istop)
-    _clingo.clingo_main(app, ["0","-q2","-Wnone","--outf=3"])
-    return app.models, app.ret, app.horizon
 
 if __name__ == "__main__":
-    map = open(os.path.join(os.path.dirname(__file__), 'asp/map.lp')).read()
-    vehilces = open(os.path.join(os.path.dirname(__file__), 'asp/vehicles.lp')).read()
-    solve(map, vehilces)
+    sys.exit(main())

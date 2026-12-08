@@ -1,7 +1,7 @@
 """Figures and growth fits for RQ2.
 
 Usage:
-    python rq2/plot_rq2.py [rq2/results/rq2_results.csv] [--out rq2/figures]
+    python misc/rq2/plot_rq2.py [misc/rq2/results/rq2_results.csv] [--out misc/rq2/figures]
 
 Writes to --out:
   fig_rq2_baseline.pdf    TSL vs TSL* on the paper's layouts (part i)
@@ -33,7 +33,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np               # noqa: E402
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 # categorical palette (validated: CVD and normal-vision separation pass;
 # contrast below 3:1 for four hues, hence distinct markers, a legend and
@@ -247,8 +247,8 @@ def horizon_figure(rows, path):
 def main():
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("csv", nargs="?", default=str(ROOT / "rq2" / "results" / "rq2_results.csv"))
-    p.add_argument("--out", default=str(ROOT / "rq2" / "figures"))
+    p.add_argument("csv", nargs="?", default=str(ROOT / "misc" / "rq2" / "results" / "rq2_results.csv"))
+    p.add_argument("--out", default=str(ROOT / "misc" / "rq2" / "figures"))
     p.add_argument("--timeout", type=float, default=120,
                    help="timeout used in the run, drawn as a dashed line")
     a = p.parse_args()

@@ -17,31 +17,33 @@ Two measurements per instance:
 Times are clingo's own "Time" (excludes Python start-up); wall-clock time is
 recorded too. Each measurement is repeated --reps times.
 
-Results are appended row by row to rq2/results/rq2_results.csv, so an
-interrupted run keeps what it has. Plots: python rq2/plot_rq2.py
+Results are appended row by row to misc/rq2/results/rq2_results.csv, so an
+interrupted run keeps what it has. Plots: python misc/rq2/plot_rq2.py
 
 Usage:
-    python rq2/run_rq2.py                 # everything (about 30-60 min on a laptop)
-    python rq2/run_rq2.py --quick         # 1 seed, 1 repetition, k <= 2 (a few minutes)
-    python rq2/run_rq2.py --parts i       # baseline only
-    python rq2/run_rq2.py --sweeps crossings,pedestrians --layouts ex2,ex6
+    python misc/rq2/run_rq2.py                 # everything (about 30-60 min on a laptop)
+    python misc/rq2/run_rq2.py --quick         # 1 seed, 1 repetition, k <= 2 (a few minutes)
+    python misc/rq2/run_rq2.py --parts i       # baseline only
+    python misc/rq2/run_rq2.py --sweeps crossings,pedestrians --layouts ex2,ex6
 """
 
 import argparse
 import csv
 import pathlib
-import re
-import subprocess
 import sys
-import time
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "rq1"))
-import generate as G  # noqa: E402
-import tslrun as T    # noqa: E402
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+import lib                          # noqa: E402
+from lib import extensions as X     # noqa: E402
 
-RESULTS = T.ROOT / "rq2" / "results"
-INSTANCES = T.ROOT / "rq2" / "instances"
+HERE = pathlib.Path(__file__).resolve().parent
+RESULTS = HERE / "results"
+INSTANCES = HERE / "instances"
+
+# layouts extended in part (ii); ex5 is excluded because its scenario pins
+# the vehicles between the overlap points with constraints
+LAYOUTS = ["ex1", "ex2", "ex3", "ex4", "ex6"]
 
 FIELDS = ["part", "layout", "sweep", "k", "seed", "rep", "model", "metric",
           "status", "horizon", "models", "capped", "time", "cpu_time", "wall",
@@ -49,61 +51,29 @@ FIELDS = ["part", "layout", "sweep", "k", "seed", "rep", "model", "metric",
           "crossings", "pedestrians", "signals"]
 
 SWEEPS = {
-    # name: k -> (crossings, pedestrians, signals), extra modules
+    # name: k -> (crossings, pedestrians, signals), traffic rules
     "crossings":   (lambda k, j: (k, 0, 0), []),
     "pedestrians": (lambda k, j: (2, k, 0), []),
-    "signals":     (lambda k, j: (0, 0, k), [T.TR["TR3"]]),
-    "combined":    (lambda k, j: (k, k, min(k, j)), [T.TR["TR3"]]),
+    "signals":     (lambda k, j: (0, 0, k), ["TR3"]),
+    "combined":    (lambda k, j: (k, k, min(k, j)), ["TR3"]),
 }
 
 
 # --------------------------------------------------------------------------
-# running Telingo with statistics
+# running Telingo (through lib) with statistics
 # --------------------------------------------------------------------------
 
-STAT = {
-    "time": r"^Time\s*:\s*([\d.]+)s",
-    "cpu_time": r"^CPU Time\s*:\s*([\d.]+)s",
-    "choices": r"^Choices\s*:\s*(\d+)",
-    "conflicts": r"^Conflicts\s*:\s*(\d+)",
-    "atoms": r"^Atoms\s*:\s*(\d+)",
-    "rules": r"^Rules\s*:\s*(\d+)",
-}
-
-
-def run(files, metric, args):
-    """One Telingo call. metric 'first': first scenario, printed, to get the
-    horizon. metric 'enum': all scenarios at the shortest horizon, quiet."""
-    models = 1 if metric == "first" else args.cap
-    cmd = [sys.executable, "-m", "telingo", str(models), *map(str, files),
-           f"--imax={args.imax}", "--stats"]
-    if metric == "enum":
-        cmd.append("--quiet=2")
-    start = time.time()
-    try:
-        out = subprocess.run(cmd, capture_output=True, text=True,
-                             timeout=args.timeout).stdout
-    except subprocess.TimeoutExpired:
-        return dict(status="TIMEOUT", wall=round(time.time() - start, 3))
-    row = dict(wall=round(time.time() - start, 3), status="ERROR")
-    if re.search(r"^UNSATISFIABLE", out, re.M):
-        row["status"] = "UNSAT"
-    if re.search(r"^SATISFIABLE", out, re.M):
-        row["status"] = "SAT"
-    for key, pattern in STAT.items():
-        m = re.search(pattern, out, re.M)
-        row[key] = m.group(1) if m else ""
-    m = re.search(r"^Models\s*:\s*(\d+)(\+?)", out, re.M)
-    if m:
-        row["models"] = m.group(1)
-        row["capped"] = int(bool(m.group(2)))
-    if metric == "first":
-        # number of states of the (last printed) model = horizon
-        blocks = out.split("Answer:")
-        if len(blocks) > 1:
-            row["horizon"] = blocks[-1].count(" State ")
-    if not row.get("time"):
-        row["time"] = row["wall"]
+def run(prob, metric, args):
+    """One Telingo call. metric 'first': first scenario, to get the horizon.
+    metric 'enum': all scenarios at the shortest horizon, counted quietly.
+    Returns a row for the results file."""
+    r = lib.run(prob, models=1 if metric == "first" else args.cap,
+                imax=args.imax, stats=True, quiet=(metric == "enum"),
+                timeout=args.timeout)
+    row = dict(status=r.status, wall=r.wall, time=r.time if r.time is not None else r.wall,
+               models=r.models, capped=int(r.capped), **r.stats)
+    if metric == "first" and r.horizon:
+        row["horizon"] = r.horizon
     return row
 
 
@@ -142,16 +112,14 @@ def part_i(args, out):
     for lay in [f"ex{n}" for n in range(1, 7)]:
         if args.layouts and lay not in args.layouts:
             continue
-        base = [T.ROOT / "examples" / lay / "map.lp",
-                T.ROOT / "examples" / lay / "scenario.lp", T.RULES, T.SHOW]
-        models = {"TSL": base, "TSL*": base + T.MODULES + [T.SHOW_STAR]}
+        models = {"TSL": lib.example(lay), "TSL*": lib.example(lay, star=True)}
         for rep in range(args.reps_baseline):
-            for name, files in models.items():
+            for name, prob in models.items():
                 for metric in ("first", "enum"):
                     kw = dict(part="i", layout=lay, sweep="baseline", k=0, seed=0,
                               rep=rep, model=name, metric=metric,
                               crossings=0, pedestrians=0, signals=0)
-                    kw.update(run(files, metric, args))
+                    kw.update(run(prob, metric, args))
                     out.row(**kw)
                     if rep == 0:
                         show(kw)
@@ -160,11 +128,11 @@ def part_i(args, out):
 def part_ii(args, out):
     print("Part (ii): random TSL* extensions")
     for sweep in args.sweeps:
-        counts, extra = SWEEPS[sweep]
-        for lay in G.LAYOUTS:
+        counts, rules = SWEEPS[sweep]
+        for lay in LAYOUTS:
             if args.layouts and lay not in args.layouts:
                 continue
-            cap = G.capacity(lay)
+            cap = X.capacity(lay)
             kmax = args.kmax if sweep != "combined" else min(args.kmax, 3)
             if sweep == "signals":
                 kmax = min(cap["junctions"], 3)
@@ -184,18 +152,17 @@ def part_ii(args, out):
                             out.row(**base, rep=0, metric=metric, status="SKIPPED")
                         continue
                     try:
-                        inst = G.generate(lay, c, p, s, seed)
+                        ext = X.random_extension(lay, c, p, s, seed)
                     except ValueError as e:
                         print(f"  {lay} {sweep} k={k}: {e}")
                         continue
                     d = INSTANCES / lay / f"{sweep}_k{k}_seed{seed}"
-                    m, e = G.write(inst, d)
-                    files = [m, T.ROOT / "examples" / lay / "scenario.lp", e,
-                             T.RULES, *T.MODULES, T.SHOW, T.SHOW_STAR, *extra]
+                    map_file, ext_file = X.write_extension(ext, d)
+                    prob = X.problem(ext, map_file, ext_file, traffic_rules=rules)
                     for rep in range(args.reps):
                         for metric in ("first", "enum"):
                             kw = dict(base, rep=rep, metric=metric)
-                            kw.update(run(files, metric, args))
+                            kw.update(run(prob, metric, args))
                             out.row(**kw)
                             if rep == 0:
                                 show(kw)
@@ -239,7 +206,7 @@ def main():
         part_i(args, out)
     if "ii" in parts:
         part_ii(args, out)
-    print(f"\nResults: {args.out}\nPlots:   python rq2/plot_rq2.py {args.out}")
+    print(f"\nResults: {args.out}\nPlots:   python misc/rq2/plot_rq2.py {args.out}")
 
 
 if __name__ == "__main__":

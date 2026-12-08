@@ -10,7 +10,7 @@ to run on a laptop in a few minutes.
 ```
 python -m venv .venv && source .venv/bin/activate
 pip install telingo          # tested with telingo 2.1.2, clingo 5.8.3
-python rq1/extract_examples.py   # writes examples/ex1..ex6/{map,scenario}.lp
+python misc/extract_examples.py   # writes examples/ex1..ex6/{map,scenario}.lp
 ```
 
 The extracted example files are also committed, so the last step is only
@@ -19,9 +19,9 @@ needed if the markdown examples change.
 ## Running
 
 ```
-python rq1/run_rq1.py                  # L0, L1, L2 with slack 1
-python rq1/run_rq1.py L0               # one level
-python rq1/run_rq1.py --slacks 0,1     # several bounds in one run
+python misc/rq1/run_rq1.py                  # L0, L1, L2 with slack 1
+python misc/rq1/run_rq1.py L0               # one level
+python misc/rq1/run_rq1.py --slacks 0,1     # several bounds in one run
 ```
 
 | Option | Default | Meaning |
@@ -37,13 +37,13 @@ Every row of the output is one check:
 | Outcome | Meaning |
 |---|---|
 | `PASS` / `ok` | check passed / layout solved |
-| `FAIL` | check failed; the first failing trace is written to `rq1/.work/` |
+| `FAIL` | check failed; the first failing trace is written to `misc/rq1/.work/` |
 | `TIMEOUT` | a solver call hit `--timeout`; **not** counted as passed |
 | `CAPPED` | a horizon had more scenarios than `--max-traces`; only the first ones were checked |
 | `info` | a reported number, not a check |
 
 The summary lists every FAIL and flagged row. Results are written to
-`rq1/results/rq1_results.json`; the exit code is 1 if any check failed.
+`misc/rq1/results/rq1_results.json`; the exit code is 1 if any check failed.
 
 ## Levels
 
@@ -71,20 +71,24 @@ Layouts (under `examples/tslstar/`):
 
 ## Running a single layout by hand
 
-TSL\* (example: E8 with TR3 on):
+Use the single entry point in the repository root (example: E8 with TR3 on):
 ```
-telingo 0 examples/tslstar/ex8/map_star.lp examples/ex2/scenario.lp \
-  examples/tslstar/ex8/ext.lp asp/rules.lp \
-  asp/tslstar/entities.lp asp/tslstar/pedestrians.lp asp/tslstar/signals.lp asp/tslstar/events.lp \
-  asp/tslstar/tr3.lp asp/show.lp asp/show_tslstar.lp --imax=20
+python main.py --example ex8 --star --tr 3 --show
 ```
+The experiment builds the same problem through the library:
+```python
+import lib
+p = lib.example("ex8", star=True, traffic_rules=["TR3"])
+print(lib.solve(p, imax=20).status)
+```
+`p.files()` lists the encoding files in the order they are passed to Telingo.
 
-Always pass `--imax`. Without it, Telingo keeps increasing the horizon for
+`lib` always passes `--imax`. Without it, Telingo keeps increasing the horizon for
 as long as the problem is unsatisfiable, which never ends if no scenario
 exists (e.g. a goal that the traffic rules make impossible).
 
-Goals are added the same way: `asp/goals/conflict.lp`,
-`asp/goals/near_conflict.lp` or `asp/goals/safe.lp`.
+Goals are added the same way, by name: `goals=["conflict"]`,
+`["near_conflict"]` or `["safe"]` (CLI: `--goal conflict`).
 
 ## Files
 
@@ -95,7 +99,7 @@ Goals are added the same way: `asp/goals/conflict.lp`,
 | `asp/goals/` | conflict, near-conflict and safe goals |
 | `asp/show_tslstar.lp` | output of the TSL\* atoms |
 | `asp/check/` | checker mode and trace-following mode |
-| `rq1/tslrun.py` | running Telingo, projection, map projection, checks |
-| `rq1/run_rq1.py` | the experiment |
-| `rq1/extract_examples.py` | turns the markdown examples into files |
-| `rq1/TSLstar_predicates.md` | predicate specification |
+| `lib/` (root) | the library through which all Telingo calls go, including projection (`lib.project`, `lib.project_map`) and the checker / trace-following modes (`lib.check_in_tsl`, `lib.follow_in_tslstar`) |
+| `misc/rq1/run_rq1.py` | the experiment: layouts, configurations, reporting; solves only through `lib` |
+| `misc/extract_examples.py` | turns the markdown examples into files |
+| `docs/TSLstar_predicates.md` | predicate specification |

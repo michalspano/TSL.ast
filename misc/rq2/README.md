@@ -18,9 +18,9 @@ pip install telingo matplotlib numpy
 ## Running
 
 ```
-python rq2/run_rq2.py --quick      # a few minutes: 1 instance per k, k <= 2, 1 repetition
-python rq2/run_rq2.py              # full run: 3 instances per k, k <= 4, 3 repetitions
-python rq2/plot_rq2.py             # figures and tables from rq2/results/rq2_results.csv
+python misc/rq2/run_rq2.py --quick      # a few minutes: 1 instance per k, k <= 2, 1 repetition
+python misc/rq2/run_rq2.py              # full run: 3 instances per k, k <= 4, 3 repetitions
+python misc/rq2/plot_rq2.py             # figures and tables from misc/rq2/results/rq2_results.csv
 ```
 
 Other options: `--parts i` or `--parts ii`, `--sweeps crossings,signals`,
@@ -46,10 +46,14 @@ scenario pins the vehicles between the overlap points with constraints.
 
 ## Instance generator
 
-`rq2/generate.py` builds an instance from a layout and the counts, with a
+`lib.extensions` builds an instance from a layout and the counts, with a
 seed. It can also be used on its own:
-```
-python rq2/generate.py ex6 --crossings 2 --pedestrians 1 --signals 1 --seed 3
+```python
+import lib
+from lib import extensions as X
+ext = X.random_extension("ex6", crossings=2, pedestrians=1, signals=1, seed=3)
+map_file, ext_file = X.write_extension(ext, "/tmp/ex6_inst")
+print(lib.solve(X.problem(ext, map_file, ext_file, traffic_rules=["TR3"])).status)
 ```
 
 Rules it follows, so that every instance is well-formed and the vehicles'
@@ -82,7 +86,7 @@ Per instance and repetition, two Telingo calls:
 `time` is clingo's own total time, which excludes Python start-up; `wall`
 is the wall-clock time of the call.
 
-## Outputs of `plot_rq2.py` (in `rq2/figures/`)
+## Outputs of `plot_rq2.py` (in `misc/rq2/figures/`)
 
 | File | Content |
 |---|---|

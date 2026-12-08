@@ -1,0 +1,4 @@
+telingo>=2.1.2      # pulls in clingo (tested with clingo 5.8.3)
+matplotlib          # RQ2 plots
+numpy               # RQ2 fits
+pytest              # tests
