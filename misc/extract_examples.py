@@ -4,13 +4,13 @@ Each markdown file contains two Prolog code blocks headed `% car.lp` and
 `% map.lp`. They are written to examples/exN/scenario.lp and
 examples/exN/map.lp.
 
-Usage: python rq1/extract_examples.py
+Usage: python misc/extract_examples.py
 """
 
 import pathlib
 import re
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parents[1]
 NAMES = {"car.lp": "scenario.lp", "map.lp": "map.lp"}
 
 
