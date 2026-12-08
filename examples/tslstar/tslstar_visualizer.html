@@ -1,0 +1,2736 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TSL* Scenario Visualizer — Examples ex9 to ex16</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0f172a;
+      color: #f1f5f9;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    /* Smooth entity interpolation between discrete TSL* states */
+    .entity-group {
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    /* Pulsing animations for TSL* events */
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.95; }
+      70% { transform: scale(1.38); opacity: 0.15; }
+      100% { transform: scale(0.85); opacity: 0.95; }
+    }
+    @keyframes flashStroke {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+    .animate-pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 1.3s ease-in-out infinite;
+    }
+    .animate-flash {
+      animation: flashStroke 0.8s ease-in-out infinite;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-sky-500/30">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-2.5">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 font-extrabold text-white text-sm tracking-tight">
+          TSL*
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">
+            TSL* Scenario Visualizer
+          </h1>
+          <p class="text-[11px] text-slate-400 leading-tight hidden sm:block">
+            Traffic Scenario Logic Revised &bull; Interactive 2D Presentation Deck (ex9–ex16)
+          </p>
+        </div>
+      </div>
+
+      <!-- Example Selector Pills -->
+      <nav id="examplePills" class="flex flex-wrap items-center gap-1.5" aria-label="Example selector">
+        <!-- Populated by JS -->
+      </nav>
+
+      <!-- Presentation Mode Toggle -->
+      <button id="fullscreenBtn" type="button"
+        class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition cursor-pointer"
+        title="Toggle Fullscreen Presentation Mode">
+        <svg id="fsIconExpand" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+        </svg>
+        <svg id="fsIconExit" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M15 9h4.5M15 9V4.5M15 9l5.25-5.25M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25" />
+        </svg>
+        <span class="hidden md:inline">Presentation Mode</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- LEFT / CENTER COLUMN (70% -> 8/12) -->
+    <section class="lg:col-span-8 flex flex-col gap-3 min-w-0">
+
+      <!-- Scenario Header & Config Switcher -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="exBadge" class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-bold uppercase tracking-wider">ex9</span>
+              <h2 id="exTitle" class="text-lg sm:text-xl font-bold text-white"></h2>
+            </div>
+            <p id="exDesc" class="text-xs sm:text-sm text-slate-400 mt-1"></p>
+          </div>
+          <!-- Active Rules & Goal Badges -->
+          <div id="ruleGoalBadges" class="flex flex-wrap items-center gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Configuration Switcher Pills -->
+        <div class="flex items-center gap-2 flex-wrap pt-2.5 border-t border-slate-800/80">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mr-1">Config:</span>
+          <div id="configPills" class="flex flex-wrap gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 2D INTERACTIVE SVG VIEWPORT -->
+      <div class="relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl flex-1 flex items-center justify-center min-h-[340px] sm:min-h-[430px]">
+        <!-- Top-left floating Event Alert Banner (when active) -->
+        <div id="eventAlertBanner" class="hidden absolute top-3 left-3 right-3 z-20 pointer-events-none flex justify-center">
+          <div id="eventAlertInner" class="px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-lg border backdrop-blur-md flex items-center gap-2">
+          </div>
+        </div>
+
+        <!-- SVG Canvas -->
+        <svg id="sceneSvg" viewBox="0 0 800 500" class="w-full h-full max-h-[540px] select-none" role="img" aria-label="2D Traffic Scenario Map">
+          <defs>
+            <!-- Subtle grid pattern for background -->
+            <pattern id="bgGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.7" opacity="0.55" />
+            </pattern>
+            <!-- Glow filters -->
+            <filter id="glowRed" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="glowGreen" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="shadowSoft" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000000" flood-opacity="0.55" />
+            </filter>
+          </defs>
+
+          <!-- Background -->
+          <rect x="0" y="0" width="800" height="500" fill="#0b1220" />
+          <rect x="0" y="0" width="800" height="500" fill="url(#bgGrid)" />
+
+          <!-- Static Map Layer (Roads, Sidewalks, Crosswalks, Stop lines, Labels) -->
+          <g id="layerMap"></g>
+
+          <!-- Dynamic Signals Layer (Traffic Lights & Ped Signals) -->
+          <g id="layerSignals"></g>
+
+          <!-- Event Highlights Layer (under/around entities) -->
+          <g id="layerEvents"></g>
+
+          <!-- Entities Layer (Vehicles & Pedestrians with smooth CSS transform transitions) -->
+          <g id="layerEntities"></g>
+        </svg>
+
+        <!-- UNSAT OVERLAY -->
+        <div id="unsatOverlay" class="hidden absolute inset-0 z-20 bg-slate-950/70 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div class="max-w-md w-full bg-slate-900/95 border-2 border-rose-500/70 rounded-2xl p-5 shadow-2xl shadow-rose-950/60 text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-500/20 border border-rose-500/50 text-rose-400 flex items-center justify-center mx-auto mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-extrabold text-rose-400 tracking-tight">UNSAT — No Valid Scenario Exists</h3>
+            <p id="unsatReason" class="text-sm text-slate-300 mt-2 leading-relaxed"></p>
+            <div class="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/30 text-xs font-mono-code text-rose-300">
+              clingo / telingo: UNSATISFIABLE
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PLAYBACK CONTROLS BAR -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <!-- Transport Buttons -->
+          <div class="flex items-center gap-1.5">
+            <button id="btnReset" type="button" title="Reset to State 0"
+              class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer disabled:opacity-40">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+              </svg>
+            </button>
+            <button id="btnPrev" type="button" title="Previous State (Left Arrow)"
+              class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer disabled:opacity-40">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <button id="btnPlay" type="button" title="Play / Pause (Space)"
+              class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-sky-500/20 transition cursor-pointer disabled:opacity-40">
+              <svg id="iconPlay" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="iconPause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+              <span id="playLabel">Play</span>
+            </button>
+            <button id="btnNext" type="button" title="Next State (Right Arrow)"
+              class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer disabled:opacity-40">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Speed Toggle -->
+          <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+            <span class="text-[11px] text-slate-500 font-semibold px-2">Speed</span>
+            <button data-speed="0.7" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer">0.7x</button>
+            <button data-speed="1" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-sky-300 transition cursor-pointer">1x</button>
+            <button data-speed="1.5" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer">1.5x</button>
+          </div>
+
+          <!-- Keyboard Shortcuts Hint -->
+          <div class="hidden xl:flex items-center gap-2 text-[11px] text-slate-400">
+            <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono-code text-slate-300">Space</span> Play
+            <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono-code text-slate-300">&larr;/&rarr;</span> Step
+            <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono-code text-slate-300">1–8</span> Example
+          </div>
+        </div>
+
+        <!-- Clickable Timeline State Pills -->
+        <div id="timelinePills" class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-800/80">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN (30% -> 4/12) — LIVE TSL* STATE INSPECTOR -->
+    <aside class="lg:col-span-4 flex flex-col gap-3 min-w-0">
+
+      <!-- Current State Narration -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Live State Inspector</span>
+          <span id="stateCounter" class="px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-xs font-mono-code font-semibold text-sky-300">
+            State 0 / 0
+          </span>
+        </div>
+        <p id="stateNarration" class="text-sm text-slate-200 leading-relaxed"></p>
+      </div>
+
+      <!-- Signal Controller j1 Phase Indicator (hidden for unsignalised examples) -->
+      <div id="controllerCard" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Signal Controller <code class="text-sky-300">j1</code></span>
+          <span id="controllerCycleLabel" class="text-[11px] font-mono-code text-slate-400"></span>
+        </div>
+        <div id="phaseCycleRow" class="flex flex-wrap items-center gap-1.5 mb-2.5">
+          <!-- Populated by JS -->
+        </div>
+        <div id="signalStatusList" class="grid grid-cols-2 gap-1.5 text-xs">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Active Events Card -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Active Events</div>
+        <div id="activeEventsBox" class="flex flex-wrap gap-1.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- TSL* Ground Atoms -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex-1 flex flex-col min-h-[180px]">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">TSL* Ground Atoms</span>
+          <span class="text-[10px] font-mono-code text-slate-500">run_examples.py --show</span>
+        </div>
+        <pre id="atomsCode" class="font-mono-code text-[11.5px] leading-relaxed bg-slate-950 border border-slate-800/90 rounded-xl p-3 overflow-x-auto text-slate-300 flex-1 whitespace-pre-wrap"></pre>
+      </div>
+
+      <!-- Compact Legend -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Map Legend</div>
+        <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] text-slate-300">
+          <div class="flex items-center gap-2"><span class="w-3.5 h-2.5 rounded-sm bg-sky-400 inline-block"></span> Car <code>c1</code></div>
+          <div class="flex items-center gap-2"><span class="w-3.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></span> Car <code>c2</code></div>
+          <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span> Ped <code>h1</code></div>
+          <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-violet-400 inline-block"></span> Ped <code>h2</code></div>
+          <div class="flex items-center gap-2"><span class="w-3.5 h-2.5 bg-white/90 inline-block border border-slate-600"></span> Marked Crosswalk</div>
+          <div class="flex items-center gap-2"><span class="w-3.5 h-2.5 border border-dashed border-orange-400 bg-orange-500/20 inline-block"></span> Unmarked (Jaywalk)</div>
+          <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span> Conflict / Violation</div>
+          <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> Near-Conflict / Jaywalk</div>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script>
+    /* =========================================================================
+       TSL* SCENARIO VISUALIZER — DATA & RENDERING ENGINE (ex9 to ex16)
+       ========================================================================= */
+
+    // Helper: create SVG element with attributes
+    function svgEl(tag, attrs = {}, text = null) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      if (text !== null) el.textContent = text;
+      return el;
+    }
+
+    // -------------------------------------------------------------------------
+    // MAP GEOMETRY TEMPLATES
+    // -------------------------------------------------------------------------
+    // Template 1: 1-Lane Horizontal Road (ex10, ex11, ex16)
+    // Template 2: 2-Lane Horizontal Road (ex14)
+    // Template 3: 2-Road Intersection (ex9, ex12, ex13, ex15)
+
+    const EXAMPLES = [
+      // =======================================================================
+      // EX 9: Intersection + Unsignalised Crosswalk (1 ped, 2 cars)
+      // =======================================================================
+      {
+        id: "ex9",
+        shortTitle: "Intersection + Unsignalised Crosswalk",
+        description: "Intersection of r1 (l1) × r2 (l2) at x1 with one marked crosswalk k1 on r1 before x1. No traffic lights.",
+        mapType: "intersection",
+        mapFeatures: {
+          k1: { marked: true, cell: "z1", p: "p1", wTop: "w1", wBot: "w2" },
+          k2: null,
+          s1: false,
+          s2: false,
+          controller: null,
+          sidewalkLink: false
+        },
+        configs: [
+          {
+            id: "safe",
+            label: "goal=safe",
+            rules: [],
+            goal: "safe",
+            goalStyle: "safe",
+            states: [
+              {
+                narration: "Initial state: c1 approaches crosswalk p1 on l1, c2 approaches intersection x1 on l2, and pedestrian h1 waits on sidewalk w1.",
+                entities: {
+                  c1: { x: 150, y: 250, rot: 0 },
+                  c2: { x: 500, y: 445, rot: -90 },
+                  h1: { x: 355, y: 175 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w1)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonpr: ["lonpr(c1,p1,behind)", "lonpr(c1,x1,behind)", "lonpr(c2,x1,behind)"]
+                }
+              },
+              {
+                narration: "h1 steps onto marked crosswalk cell z1 while c1 yields behind p1. Meanwhile c2 enters intersection x1.",
+                entities: {
+                  c1: { x: 255, y: 250, rot: 0 },
+                  c2: { x: 500, y: 250, rot: -90 },
+                  h1: { x: 355, y: 250 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,z1)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonpr: ["lonpr(c1,p1,behind)", "lonpr(c1,x1,behind)", "lonpr(c2,x1,at)"]
+                }
+              },
+              {
+                narration: "h1 safely reaches sidewalk w2 and c2 clears intersection x1. c1 now proceeds across p1.",
+                entities: {
+                  c1: { x: 355, y: 250, rot: 0 },
+                  c2: { x: 500, y: 95, rot: -90 },
+                  h1: { x: 355, y: 325 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w2)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonpr: ["lonpr(c1,p1,at)", "lonpr(c1,x1,behind)", "lonpr(c2,x1,ahead)"]
+                }
+              },
+              {
+                narration: "Goal reached safely: c1 and c2 are both ahead of x1, and h1 is on w2 with zero conflicts.",
+                entities: {
+                  c1: { x: 655, y: 250, rot: 0 },
+                  c2: { x: 500, y: 75, rot: -90 },
+                  h1: { x: 355, y: 325 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w2)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonpr: ["lonpr(c1,p1,ahead)", "lonpr(c1,x1,ahead)", "lonpr(c2,x1,ahead)"]
+                }
+              }
+            ]
+          },
+          {
+            id: "near_conflict",
+            label: "goal=near_conflict",
+            rules: [],
+            goal: "near_conflict",
+            goalStyle: "warn",
+            states: [
+              {
+                narration: "Initial state: c1 behind p1 on l1, c2 behind x1 on l2, h1 on sidewalk w1.",
+                entities: {
+                  c1: { x: 160, y: 250, rot: 0 },
+                  c2: { x: 500, y: 445, rot: -90 },
+                  h1: { x: 355, y: 175 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w1)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonpr: ["lonpr(c1,p1,behind)", "lonpr(c1,x1,behind)", "lonpr(c2,x1,behind)"]
+                }
+              },
+              {
+                narration: "h1 is in crosswalk cell z1 while c1 pulls right up to p1. c2 clears x1.",
+                entities: {
+                  c1: { x: 295, y: 250, rot: 0 },
+                  c2: { x: 500, y: 110, rot: -90 },
+                  h1: { x: 355, y: 250 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,z1)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonpr: ["lonpr(c1,p1,behind)", "lonpr(c1,x1,behind)", "lonpr(c2,x1,ahead)"]
+                }
+              },
+              {
+                narration: "NEAR CONFLICT! c1 passes p1 immediately as h1 steps off z1 onto w2 (zero-gap clearance).",
+                entities: {
+                  c1: { x: 355, y: 250, rot: 0 },
+                  c2: { x: 500, y: 80, rot: -90 },
+                  h1: { x: 355, y: 315 }
+                },
+                events: [{ type: "near_conflict", atom: "near_conflict(c1,h1,z1)", x: 355, y: 250 }],
+                atoms: {
+                  ped_at: ["ped_at(h1,w2)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonpr: ["lonpr(c1,p1,at)", "lonpr(c1,x1,behind)", "lonpr(c2,x1,ahead)"],
+                  events: ["near_conflict(c1,h1,z1)"]
+                }
+              },
+              {
+                narration: "Goal reached: c1 continues past x1, c2 ahead of x1, h1 on w2.",
+                entities: {
+                  c1: { x: 655, y: 250, rot: 0 },
+                  c2: { x: 500, y: 75, rot: -90 },
+                  h1: { x: 355, y: 325 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w2)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonpr: ["lonpr(c1,p1,ahead)", "lonpr(c1,x1,ahead)", "lonpr(c2,x1,ahead)"]
+                }
+              }
+            ]
+          },
+          {
+            id: "conflict",
+            label: "goal=conflict",
+            rules: [],
+            goal: "conflict",
+            goalStyle: "danger",
+            states: [
+              {
+                narration: "Initial state: c1 behind p1 on l1, c2 behind x1 on l2, h1 on sidewalk w1.",
+                entities: {
+                  c1: { x: 165, y: 250, rot: 0 },
+                  c2: { x: 500, y: 445, rot: -90 },
+                  h1: { x: 355, y: 175 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w1)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonpr: ["lonpr(c1,p1,behind)", "lonpr(c1,x1,behind)", "lonpr(c2,x1,behind)"]
+                }
+              },
+              {
+                narration: "CONFLICT! c1 reaches crossing point p1 at the exact state pedestrian h1 occupies cell z1.",
+                entities: {
+                  c1: { x: 355, y: 250, rot: 0 },
+                  c2: { x: 500, y: 250, rot: -90 },
+                  h1: { x: 355, y: 250 }
+                },
+                events: [{ type: "conflict", atom: "conflict(c1,h1,z1)", x: 355, y: 250 }],
+                atoms: {
+                  ped_at: ["ped_at(h1,z1)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonpr: ["lonpr(c1,p1,at)", "lonpr(c1,x1,behind)", "lonpr(c2,x1,at)"],
+                  events: ["conflict(c1,h1,z1)"]
+                }
+              },
+              {
+                narration: "Goal reached after conflict: c1 and c2 are ahead of x1, h1 reaches sidewalk w2.",
+                entities: {
+                  c1: { x: 655, y: 250, rot: 0 },
+                  c2: { x: 500, y: 80, rot: -90 },
+                  h1: { x: 355, y: 325 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w2)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonpr: ["lonpr(c1,p1,ahead)", "lonpr(c1,x1,ahead)", "lonpr(c2,x1,ahead)"]
+                }
+              }
+            ]
+          }
+        ]
+      },
+
+      // =======================================================================
+      // EX 10: Signalised Crosswalk on 1-Lane Road (Tests TR3 & TR4)
+      // =======================================================================
+      {
+        id: "ex10",
+        shortTitle: "Signalised Crosswalk (Tests TR3 & TR4)",
+        description: "One-lane road r1 with stop line s1 and marked crosswalk k1 (cell x1). Controller j1 alternates phase v (vehicles) and p (pedestrians).",
+        mapType: "single_lane",
+        mapFeatures: {
+          k1: { marked: true, cell: "x1", p: "p1", wTop: "w1", wBot: "w2" },
+          s1: true,
+          controller: {
+            id: "j1",
+            phases: ["v", "p"],
+            cycleLabel: "v → p → v",
+            phaseMap: {
+              v: { s1: "green", k1: "red", desc: "Vehicles GO (s1), Peds STOP (k1)" },
+              p: { s1: "red", k1: "green", desc: "Vehicles STOP (s1), Peds GO (k1)" }
+            }
+          }
+        },
+        configs: [
+          {
+            id: "tr_off",
+            label: "TR off (ped_red + red_run)",
+            rules: [],
+            goal: "violations",
+            goalStyle: "danger",
+            states: [
+              {
+                narration: "Initial state: phase(j1,v) gives GREEN to c1 at s1 and RED to h1 at k1.",
+                phase: "v",
+                entities: { c1: { x: 185, y: 250, rot: 0 }, h1: { x: 480, y: 160 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  on_lane: ["on_lane(c1,l1)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c1,p1,behind)"]
+                }
+              },
+              {
+                narration: "PEDESTRIAN RED VIOLATION! With TR4 off, h1 enters crosswalk cell x1 while phase(j1,v) shows RED for pedestrians.",
+                phase: "v",
+                entities: { c1: { x: 255, y: 250, rot: 0 }, h1: { x: 480, y: 250 } },
+                events: [{ type: "ped_red", atom: "ped_red(h1,k1)", x: 480, y: 250 }],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,x1)"],
+                  on_lane: ["on_lane(c1,l1)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c1,p1,behind)"],
+                  events: ["ped_red(h1,k1)"]
+                }
+              },
+              {
+                narration: "RED-LIGHT RUN! Controller switches to phase(j1,p) (s1 RED), yet with TR3 off c1 crosses stop line s1 anyway! h1 finishes on w2.",
+                phase: "p",
+                entities: { c1: { x: 390, y: 250, rot: 0 }, h1: { x: 480, y: 340 } },
+                events: [{ type: "red_run", atom: "red_run(c1,s1)", x: 340, y: 250 }],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,w2)"],
+                  on_lane: ["on_lane(c1,l1)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,behind)"],
+                  events: ["red_run(c1,s1)"]
+                }
+              },
+              {
+                narration: "Goal reached: c1 is ahead of p1 and h1 is on w2 (both TR3 and TR4 were violated along the way).",
+                phase: "p",
+                entities: { c1: { x: 650, y: 250, rot: 0 }, h1: { x: 480, y: 340 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,w2)"],
+                  on_lane: ["on_lane(c1,l1)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,ahead)"]
+                }
+              }
+            ]
+          },
+          {
+            id: "tr3_tr4",
+            label: "TR3+TR4 (safe)",
+            rules: ["TR3", "TR4"],
+            goal: "safe",
+            goalStyle: "safe",
+            states: [
+              {
+                narration: "Initial state: phase(j1,v) is GREEN for vehicles. c1 starts behind s1; h1 waits on w1.",
+                phase: "v",
+                entities: { c1: { x: 185, y: 250, rot: 0 }, h1: { x: 480, y: 160 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  on_lane: ["on_lane(c1,l1)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c1,p1,behind)"]
+                }
+              },
+              {
+                narration: "In phase v, c1 legally passes s1 and crosswalk p1. TR4 keeps h1 waiting safely on w1.",
+                phase: "v",
+                entities: { c1: { x: 645, y: 250, rot: 0 }, h1: { x: 480, y: 160 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  on_lane: ["on_lane(c1,l1)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,ahead)"]
+                }
+              },
+              {
+                narration: "Controller switches to phase(j1,p) (pedestrian GREEN). h1 legally enters crosswalk cell x1.",
+                phase: "p",
+                entities: { c1: { x: 665, y: 250, rot: 0 }, h1: { x: 480, y: 250 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,x1)"],
+                  on_lane: ["on_lane(c1,l1)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,ahead)"]
+                }
+              },
+              {
+                narration: "Goal reached cleanly: h1 reaches sidewalk w2, c1 is ahead of p1. Zero TR3/TR4 violations.",
+                phase: "p",
+                entities: { c1: { x: 665, y: 250, rot: 0 }, h1: { x: 480, y: 340 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,w2)"],
+                  on_lane: ["on_lane(c1,l1)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,ahead)"]
+                }
+              }
+            ]
+          }
+        ]
+      },
+
+      // =======================================================================
+      // EX 11: Unmarked Crossing / Jaywalking (Tests TR5)
+      // =======================================================================
+      {
+        id: "ex11",
+        shortTitle: "Unmarked Crossing / Jaywalking (Tests TR5)",
+        description: "One-lane road r1 with an UNMARKED crossing k1 (cell x1). Reaching w2 requires jaywalking unless forbidden by TR5.",
+        mapType: "single_lane",
+        mapFeatures: {
+          k1: { marked: false, cell: "x1", p: "p1", wTop: "w1", wBot: "w2" },
+          s1: false,
+          controller: null
+        },
+        configs: [
+          {
+            id: "tr5_off",
+            label: "TR5 off (jaywalking allowed)",
+            rules: [],
+            goal: "jaywalk",
+            goalStyle: "warn",
+            states: [
+              {
+                narration: "Initial state: c1 approaches unmarked crossing point p1; pedestrian h1 is on sidewalk w1.",
+                entities: { c1: { x: 185, y: 250, rot: 0 }, h1: { x: 480, y: 160 } },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w1)"],
+                  on_lane: ["on_lane(c1,l1)"],
+                  lonpr: ["lonpr(c1,p1,behind)"]
+                }
+              },
+              {
+                narration: "c1 drives past p1 while h1 waits on w1.",
+                entities: { c1: { x: 645, y: 250, rot: 0 }, h1: { x: 480, y: 160 } },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w1)"],
+                  on_lane: ["on_lane(c1,l1)"],
+                  lonpr: ["lonpr(c1,p1,ahead)"]
+                }
+              },
+              {
+                narration: "JAYWALKING! h1 enters unmarked crossing k1 (cell x1). Allowed because TR5 is OFF.",
+                entities: { c1: { x: 670, y: 250, rot: 0 }, h1: { x: 480, y: 250 } },
+                events: [{ type: "jaywalk", atom: "jaywalk(h1,k1)", x: 480, y: 250 }],
+                atoms: {
+                  ped_at: ["ped_at(h1,x1)"],
+                  on_lane: ["on_lane(c1,l1)"],
+                  lonpr: ["lonpr(c1,p1,ahead)"],
+                  events: ["jaywalk(h1,k1)"]
+                }
+              },
+              {
+                narration: "Goal reached: h1 arrives on sidewalk w2 after jaywalking across k1.",
+                entities: { c1: { x: 670, y: 250, rot: 0 }, h1: { x: 480, y: 340 } },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w2)"],
+                  on_lane: ["on_lane(c1,l1)"],
+                  lonpr: ["lonpr(c1,p1,ahead)"]
+                }
+              }
+            ]
+          },
+          {
+            id: "tr5_off_conflict",
+            label: "TR5 off, goal=conflict",
+            rules: [],
+            goal: "conflict",
+            goalStyle: "danger",
+            states: [
+              {
+                narration: "Initial state: c1 behind p1, h1 on sidewalk w1.",
+                entities: { c1: { x: 205, y: 250, rot: 0 }, h1: { x: 480, y: 160 } },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w1)"],
+                  on_lane: ["on_lane(c1,l1)"],
+                  lonpr: ["lonpr(c1,p1,behind)"]
+                }
+              },
+              {
+                narration: "JAYWALK + CONFLICT! h1 jaywalks into cell x1 at the exact step c1 passes p1.",
+                entities: { c1: { x: 480, y: 250, rot: 0 }, h1: { x: 480, y: 250 } },
+                events: [
+                  { type: "jaywalk", atom: "jaywalk(h1,k1)", x: 480, y: 250 },
+                  { type: "conflict", atom: "conflict(c1,h1,x1)", x: 480, y: 250 }
+                ],
+                atoms: {
+                  ped_at: ["ped_at(h1,x1)"],
+                  on_lane: ["on_lane(c1,l1)"],
+                  lonpr: ["lonpr(c1,p1,at)"],
+                  events: ["jaywalk(h1,k1)", "conflict(c1,h1,x1)"]
+                }
+              },
+              {
+                narration: "Final state: c1 ahead of p1, h1 reaches sidewalk w2.",
+                entities: { c1: { x: 660, y: 250, rot: 0 }, h1: { x: 480, y: 340 } },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w2)"],
+                  on_lane: ["on_lane(c1,l1)"],
+                  lonpr: ["lonpr(c1,p1,ahead)"]
+                }
+              }
+            ]
+          },
+          {
+            id: "tr5_on_unsat",
+            label: "TR5 on (no jaywalking) [UNSAT]",
+            rules: ["TR5"],
+            goal: "UNSAT",
+            goalStyle: "unsat",
+            unsat: true,
+            unsatReason: "Traffic Rule TR5 forbids pedestrians from entering unmarked crossing k1. Since k1 is the only link between w1 and w2, the goal ped_at(h1, w2) is unreachable — no valid scenario exists.",
+            states: [
+              {
+                narration: "UNSAT: TR5 forbids crossing unmarked k1, so h1 can never reach sidewalk w2.",
+                entities: { c1: { x: 185, y: 250, rot: 0 }, h1: { x: 480, y: 160 } },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w1)"],
+                  on_lane: ["on_lane(c1,l1)"],
+                  lonpr: ["lonpr(c1,p1,behind)"],
+                  events: ["UNSATISFIABLE (TR5 blocks unmarked k1)"]
+                }
+              }
+            ]
+          }
+        ]
+      },
+
+      // =======================================================================
+      // EX 12: Signalised Intersection + Signalised Crosswalk
+      // =======================================================================
+      {
+        id: "ex12",
+        shortTitle: "Signalised Intersection + Signalised Crosswalk",
+        description: "Single 4-phase controller j1 manages stop lines s1 (r1), s2 (r2), and pedestrian signal k1 (a: r1, b: peds, c: r2, d: all red).",
+        mapType: "intersection",
+        mapFeatures: {
+          k1: { marked: true, cell: "z1", p: "p1", wTop: "w1", wBot: "w2" },
+          k2: null,
+          s1: true,
+          s2: true,
+          s2Y: 365,
+          controller: {
+            id: "j1",
+            phases: ["a", "b", "c", "d"],
+            cycleLabel: "a → b → c → d → a",
+            phaseMap: {
+              a: { s1: "green", s2: "red", k1: "red", desc: "r1 GREEN (s1)" },
+              b: { s1: "red", s2: "red", k1: "green", desc: "Pedestrians GREEN (k1)" },
+              c: { s1: "red", s2: "green", k1: "red", desc: "r2 GREEN (s2)" },
+              d: { s1: "red", s2: "red", k1: "red", desc: "ALL RED (clearance)" }
+            }
+          }
+        },
+        configs: [
+          {
+            id: "tr_off",
+            label: "TR off (red_run + ped_red)",
+            rules: [],
+            goal: "violations",
+            goalStyle: "danger",
+            states: [
+              {
+                narration: "Initial state: phase(j1,a) gives GREEN to r1 (s1). c1, c2 behind stop lines; h1 on w1.",
+                phase: "a",
+                entities: { c1: { x: 145, y: 250, rot: 0 }, c2: { x: 500, y: 445, rot: -90 }, h1: { x: 355, y: 175 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,a)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c1,p1,behind)", "lonpr(c2,s2,behind)"]
+                }
+              },
+              {
+                narration: "VIOLATIONS! With TR3 & TR4 off, c2 runs red light s2 (red_run) AND h1 crosses k1 on red (ped_red) during phase a!",
+                phase: "a",
+                entities: { c1: { x: 645, y: 250, rot: 0 }, c2: { x: 500, y: 250, rot: -90 }, h1: { x: 355, y: 250 } },
+                events: [
+                  { type: "red_run", atom: "red_run(c2,s2)", x: 500, y: 365 },
+                  { type: "ped_red", atom: "ped_red(h1,k1)", x: 355, y: 250 }
+                ],
+                atoms: {
+                  phase: ["phase(j1,a)"],
+                  ped_at: ["ped_at(h1,z1)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,s2,ahead)", "lonpr(c2,x1,at)"],
+                  events: ["red_run(c2,s2)", "ped_red(h1,k1)"]
+                }
+              },
+              {
+                narration: "Goal reached: c1 and c2 ahead of x1, h1 on w2.",
+                phase: "b",
+                entities: { c1: { x: 665, y: 250, rot: 0 }, c2: { x: 500, y: 80, rot: -90 }, h1: { x: 355, y: 325 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,b)"],
+                  ped_at: ["ped_at(h1,w2)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,x1,ahead)"]
+                }
+              }
+            ]
+          },
+          {
+            id: "tr34_safe",
+            label: "TR3+TR4, goal=safe",
+            rules: ["TR3", "TR4"],
+            goal: "safe",
+            goalStyle: "safe",
+            states: [
+              {
+                narration: "Initial state: phase(j1,a) — r1 has GREEN. c1 behind s1, c2 behind s2, h1 on w1.",
+                phase: "a",
+                entities: { c1: { x: 145, y: 250, rot: 0 }, c2: { x: 500, y: 445, rot: -90 }, h1: { x: 355, y: 175 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,a)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c1,p1,behind)", "lonpr(c2,s2,behind)"]
+                }
+              },
+              {
+                narration: "Phase a (r1 GREEN): c1 legally crosses s1, p1, and intersection x1. c2 and h1 wait on red.",
+                phase: "a",
+                entities: { c1: { x: 655, y: 250, rot: 0 }, c2: { x: 500, y: 430, rot: -90 }, h1: { x: 355, y: 175 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,a)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,x1,ahead)", "lonpr(c2,s2,behind)"]
+                }
+              },
+              {
+                narration: "Phase b (k1 GREEN): Pedestrian signal turns green; h1 legally crosses into cell z1. Both car signals are red.",
+                phase: "b",
+                entities: { c1: { x: 670, y: 250, rot: 0 }, c2: { x: 500, y: 430, rot: -90 }, h1: { x: 355, y: 250 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,b)"],
+                  ped_at: ["ped_at(h1,z1)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,s2,behind)"]
+                }
+              },
+              {
+                narration: "Phase c (r2 GREEN): h1 finishes safely on w2, and c2 legally crosses s2 and intersection x1!",
+                phase: "c",
+                entities: { c1: { x: 670, y: 250, rot: 0 }, c2: { x: 500, y: 85, rot: -90 }, h1: { x: 355, y: 325 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,c)"],
+                  ped_at: ["ped_at(h1,w2)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,s2,ahead)", "lonpr(c2,x1,ahead)"]
+                }
+              }
+            ]
+          },
+          {
+            id: "tr34_conflict",
+            label: "TR3+TR4, goal=conflict",
+            rules: ["TR3", "TR4"],
+            goal: "conflict",
+            goalStyle: "danger",
+            states: [
+              {
+                narration: "Initial state: phase(j1,a) (r1 GREEN). All agents obey TR3 and TR4.",
+                phase: "a",
+                entities: { c1: { x: 145, y: 250, rot: 0 }, c2: { x: 500, y: 445, rot: -90 }, h1: { x: 355, y: 175 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,a)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c1,p1,behind)", "lonpr(c2,s2,behind)"]
+                }
+              },
+              {
+                narration: "Phase a: c1 legally crosses stop line s1 on green, but lingers between s1 and crosswalk p1!",
+                phase: "a",
+                entities: { c1: { x: 285, y: 250, rot: 0 }, c2: { x: 500, y: 435, rot: -90 }, h1: { x: 355, y: 175 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,a)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,behind)", "lonpr(c2,s2,behind)"]
+                }
+              },
+              {
+                narration: "CONFLICT WITHOUT VIOLATING TR3/TR4! Phase switches to b (k1 GREEN): h1 legally enters z1 while c1 (already past s1) crosses p1!",
+                phase: "b",
+                entities: { c1: { x: 355, y: 250, rot: 0 }, c2: { x: 500, y: 435, rot: -90 }, h1: { x: 355, y: 250 } },
+                events: [{ type: "conflict", atom: "conflict(c1,h1,z1)", x: 355, y: 250 }],
+                atoms: {
+                  phase: ["phase(j1,b)"],
+                  ped_at: ["ped_at(h1,z1)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,at)", "lonpr(c2,s2,behind)"],
+                  events: ["conflict(c1,h1,z1)"]
+                }
+              },
+              {
+                narration: "Phase c (r2 GREEN): c1 clears x1, h1 reaches w2, and c2 legally crosses s2 and x1.",
+                phase: "c",
+                entities: { c1: { x: 660, y: 250, rot: 0 }, c2: { x: 500, y: 85, rot: -90 }, h1: { x: 355, y: 325 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,c)"],
+                  ped_at: ["ped_at(h1,w2)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,s2,ahead)", "lonpr(c2,x1,ahead)"]
+                }
+              }
+            ]
+          }
+        ]
+      },
+
+      // =======================================================================
+      // EX 13: Two Crosswalks, Two Pedestrians (Unsignalised Intersection)
+      // =======================================================================
+      {
+        id: "ex13",
+        shortTitle: "Two Crosswalks, Two Pedestrians",
+        description: "Unsignalised intersection with marked crosswalks on BOTH arms: k1 on r1 (h1: w1→w2) and k2 on r2 (h2: w3→w4), with corner link(w2,w3).",
+        mapType: "intersection",
+        mapFeatures: {
+          k1: { marked: true, cell: "z1", p: "p1", wTop: "w1", wBot: "w2" },
+          k2: { marked: true, cell: "z2", p: "p2", wLeft: "w3", wRight: "w4" },
+          s1: false,
+          s2: false,
+          controller: null,
+          sidewalkLink: true
+        },
+        configs: [
+          {
+            id: "safe",
+            label: "goal=safe",
+            rules: [],
+            goal: "safe",
+            goalStyle: "safe",
+            states: [
+              {
+                narration: "Initial state: c1 behind p1 on l1, c2 behind p2 on l2, h1 on w1, h2 on w3 (linked to w2 at the corner).",
+                entities: {
+                  c1: { x: 155, y: 250, rot: 0 },
+                  c2: { x: 500, y: 455, rot: -90 },
+                  h1: { x: 355, y: 175 },
+                  h2: { x: 432, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w1)", "ped_at(h2,w3)"],
+                  lonpr: ["lonpr(c1,p1,behind)", "lonpr(c2,p2,behind)"]
+                }
+              },
+              {
+                narration: "Both pedestrians step into their crosswalks (h1 in z1, h2 in z2) while c1 and c2 yield behind p1 and p2.",
+                entities: {
+                  c1: { x: 250, y: 250, rot: 0 },
+                  c2: { x: 500, y: 435, rot: -90 },
+                  h1: { x: 355, y: 250 },
+                  h2: { x: 500, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,z1)", "ped_at(h2,z2)"],
+                  lonpr: ["lonpr(c1,p1,behind)", "lonpr(c2,p2,behind)"]
+                }
+              },
+              {
+                narration: "h1 reaches w2 and h2 reaches w4. With both crosswalks clear, c1 and c2 advance toward x1.",
+                entities: {
+                  c1: { x: 365, y: 250, rot: 0 },
+                  c2: { x: 500, y: 250, rot: -90 },
+                  h1: { x: 355, y: 325 },
+                  h2: { x: 568, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w2)", "ped_at(h2,w4)"],
+                  lonpr: ["lonpr(c1,p1,ahead)", "lonpr(c1,x1,behind)", "lonpr(c2,p2,ahead)", "lonpr(c2,x1,at)"]
+                }
+              },
+              {
+                narration: "Goal reached safely: c1 and c2 are ahead of x1, h1 on w2, h2 on w4.",
+                entities: {
+                  c1: { x: 655, y: 250, rot: 0 },
+                  c2: { x: 500, y: 80, rot: -90 },
+                  h1: { x: 355, y: 325 },
+                  h2: { x: 568, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w2)", "ped_at(h2,w4)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,x1,ahead)"]
+                }
+              }
+            ]
+          },
+          {
+            id: "near_conflict",
+            label: "goal=near_conflict",
+            rules: [],
+            goal: "near_conflict",
+            goalStyle: "warn",
+            states: [
+              {
+                narration: "Initial state: c1 behind p1, c2 behind p2, h1 on w1, h2 on w3.",
+                entities: {
+                  c1: { x: 155, y: 250, rot: 0 },
+                  c2: { x: 500, y: 455, rot: -90 },
+                  h1: { x: 355, y: 175 },
+                  h2: { x: 432, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w1)", "ped_at(h2,w3)"],
+                  lonpr: ["lonpr(c1,p1,behind)", "lonpr(c2,p2,behind)"]
+                }
+              },
+              {
+                narration: "h1 crosses z1 safely; h2 is in z2 while c2 closes in right behind p2.",
+                entities: {
+                  c1: { x: 250, y: 250, rot: 0 },
+                  c2: { x: 500, y: 415, rot: -90 },
+                  h1: { x: 355, y: 250 },
+                  h2: { x: 500, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,z1)", "ped_at(h2,z2)"],
+                  lonpr: ["lonpr(c1,p1,behind)", "lonpr(c2,p2,behind)"]
+                }
+              },
+              {
+                narration: "NEAR CONFLICT on k2! c2 reaches p2 immediately as h2 steps off z2 onto w4.",
+                entities: {
+                  c1: { x: 645, y: 250, rot: 0 },
+                  c2: { x: 500, y: 360, rot: -90 },
+                  h1: { x: 355, y: 325 },
+                  h2: { x: 560, y: 360 }
+                },
+                events: [{ type: "near_conflict", atom: "near_conflict(c2,h2,z2)", x: 500, y: 360 }],
+                atoms: {
+                  ped_at: ["ped_at(h1,w2)", "ped_at(h2,w4)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,p2,at)"],
+                  events: ["near_conflict(c2,h2,z2)"]
+                }
+              },
+              {
+                narration: "Goal reached: c1 and c2 ahead of x1, h1 on w2, h2 on w4.",
+                entities: {
+                  c1: { x: 665, y: 250, rot: 0 },
+                  c2: { x: 500, y: 80, rot: -90 },
+                  h1: { x: 355, y: 325 },
+                  h2: { x: 568, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w2)", "ped_at(h2,w4)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,x1,ahead)"]
+                }
+              }
+            ]
+          },
+          {
+            id: "conflict",
+            label: "goal=conflict",
+            rules: [],
+            goal: "conflict",
+            goalStyle: "danger",
+            states: [
+              {
+                narration: "Initial state: c1 behind p1, c2 behind p2, h1 on w1, h2 on w3.",
+                entities: {
+                  c1: { x: 165, y: 250, rot: 0 },
+                  c2: { x: 500, y: 455, rot: -90 },
+                  h1: { x: 355, y: 175 },
+                  h2: { x: 432, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w1)", "ped_at(h2,w3)"],
+                  lonpr: ["lonpr(c1,p1,behind)", "lonpr(c2,p2,behind)"]
+                }
+              },
+              {
+                narration: "CONFLICT on k1! c1 crosses p1 at the exact state h1 is in cell z1. Meanwhile h2 crosses z2 while c2 waits.",
+                entities: {
+                  c1: { x: 355, y: 250, rot: 0 },
+                  c2: { x: 500, y: 435, rot: -90 },
+                  h1: { x: 355, y: 250 },
+                  h2: { x: 500, y: 360 }
+                },
+                events: [{ type: "conflict", atom: "conflict(c1,h1,z1)", x: 355, y: 250 }],
+                atoms: {
+                  ped_at: ["ped_at(h1,z1)", "ped_at(h2,z2)"],
+                  lonpr: ["lonpr(c1,p1,at)", "lonpr(c2,p2,behind)"],
+                  events: ["conflict(c1,h1,z1)"]
+                }
+              },
+              {
+                narration: "Goal reached: both cars clear x1 and both pedestrians reach their target sidewalks.",
+                entities: {
+                  c1: { x: 655, y: 250, rot: 0 },
+                  c2: { x: 500, y: 80, rot: -90 },
+                  h1: { x: 355, y: 325 },
+                  h2: { x: 568, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  ped_at: ["ped_at(h1,w2)", "ped_at(h2,w4)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,x1,ahead)"]
+                }
+              }
+            ]
+          }
+        ]
+      },
+
+      // =======================================================================
+      // EX 14: Overtaking + Signalised 2-Lane Crosswalk
+      // =======================================================================
+      {
+        id: "ex14",
+        shortTitle: "Overtaking + Signalised 2-Lane Crosswalk",
+        description: "Two-lane road r1 (l1 left of l2) with stop line s1 and 2-cell crosswalk k1 (z1 on l2, z2 on l1). c1 must overtake c2 and both pass p1.",
+        mapType: "two_lane",
+        mapFeatures: {
+          k1: { marked: true, cells: ["z1", "z2"], p: "p1", wBot: "w1", wTop: "w2" },
+          s1: true,
+          controller: {
+            id: "j1",
+            phases: ["v", "p"],
+            cycleLabel: "v → p → v",
+            phaseMap: {
+              v: { s1: "green", k1: "red", desc: "Vehicles GO (s1), Peds STOP (k1)" },
+              p: { s1: "red", k1: "green", desc: "Vehicles STOP (s1), Peds GO (k1)" }
+            }
+          }
+        },
+        configs: [
+          {
+            id: "tr_off",
+            label: "TR off (ped_red + conflict)",
+            rules: [],
+            goal: "conflict",
+            goalStyle: "danger",
+            states: [
+              {
+                narration: "Initial state: c1 behind c2 on lane l2 (behind s1), h1 on bottom sidewalk w1, phase(j1,v) GREEN for cars.",
+                phase: "v",
+                entities: {
+                  c1: { x: 130, y: 290, rot: 0 },
+                  c2: { x: 245, y: 290, rot: 0 },
+                  h1: { x: 510, y: 365 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  on_lane: ["on_lane(c1,l2)", "on_lane(c2,l2)"],
+                  lonr: ["lonr(c1,c2,behind)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c2,s1,behind)"]
+                }
+              },
+              {
+                narration: "PED_RED + CONFLICT! c1 moves to l1 to overtake c2. With TR4 off, h1 steps into z1 on red right as c2 crosses p1 on l2!",
+                phase: "v",
+                entities: {
+                  c1: { x: 430, y: 210, rot: 0 },
+                  c2: { x: 510, y: 290, rot: 0 },
+                  h1: { x: 510, y: 290 }
+                },
+                events: [
+                  { type: "ped_red", atom: "ped_red(h1,k1)", x: 510, y: 290 },
+                  { type: "conflict", atom: "conflict(c2,h1,z1)", x: 510, y: 290 }
+                ],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,z1)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonr: ["lonr(c1,c2,behind)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c2,p1,at)"],
+                  events: ["ped_red(h1,k1)", "conflict(c2,h1,z1)"]
+                }
+              },
+              {
+                narration: "c1 overtakes c2 on l1 and both clear p1; h1 advances to cell z2 on lane l1.",
+                phase: "p",
+                entities: {
+                  c1: { x: 690, y: 210, rot: 0 },
+                  c2: { x: 620, y: 290, rot: 0 },
+                  h1: { x: 510, y: 210 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,z2)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonr: ["lonr(c1,c2,ahead)"],
+                  lonpr: ["lonpr(c1,p1,ahead)", "lonpr(c2,p1,ahead)"]
+                }
+              },
+              {
+                narration: "Goal reached: c1 has overtaken c2, both ahead of p1, and h1 reaches top sidewalk w2.",
+                phase: "p",
+                entities: {
+                  c1: { x: 705, y: 210, rot: 0 },
+                  c2: { x: 625, y: 290, rot: 0 },
+                  h1: { x: 510, y: 135 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,w2)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonr: ["lonr(c1,c2,ahead)"],
+                  lonpr: ["lonpr(c1,p1,ahead)", "lonpr(c2,p1,ahead)"]
+                }
+              }
+            ]
+          },
+          {
+            id: "tr34_safe",
+            label: "TR3+TR4, goal=safe",
+            rules: ["TR3", "TR4"],
+            goal: "safe",
+            goalStyle: "safe",
+            states: [
+              {
+                narration: "Initial state: c1 behind c2 on l2, h1 waiting on w1, phase(j1,v) GREEN for vehicles.",
+                phase: "v",
+                entities: {
+                  c1: { x: 130, y: 290, rot: 0 },
+                  c2: { x: 245, y: 290, rot: 0 },
+                  h1: { x: 510, y: 365 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  on_lane: ["on_lane(c1,l2)", "on_lane(c2,l2)"],
+                  lonr: ["lonr(c1,c2,behind)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c2,s1,behind)"]
+                }
+              },
+              {
+                narration: "Phase v: c1 changes to left lane l1 to initiate overtaking while both cars approach s1.",
+                phase: "v",
+                entities: {
+                  c1: { x: 265, y: 210, rot: 0 },
+                  c2: { x: 300, y: 290, rot: 0 },
+                  h1: { x: 510, y: 365 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonr: ["lonr(c1,c2,behind)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c2,s1,behind)"]
+                }
+              },
+              {
+                narration: "Phase v: c1 overtakes c2 on l1 and both cars legally clear s1 and crosswalk p1. TR4 keeps h1 on w1.",
+                phase: "v",
+                entities: {
+                  c1: { x: 695, y: 210, rot: 0 },
+                  c2: { x: 615, y: 290, rot: 0 },
+                  h1: { x: 510, y: 365 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonr: ["lonr(c1,c2,ahead)"],
+                  lonpr: ["lonpr(c1,p1,ahead)", "lonpr(c2,p1,ahead)"]
+                }
+              },
+              {
+                narration: "Phase p (ped GREEN): h1 legally enters cell z1 on l2.",
+                phase: "p",
+                entities: {
+                  c1: { x: 705, y: 210, rot: 0 },
+                  c2: { x: 625, y: 290, rot: 0 },
+                  h1: { x: 510, y: 290 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,z1)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonr: ["lonr(c1,c2,ahead)"],
+                  lonpr: ["lonpr(c1,p1,ahead)", "lonpr(c2,p1,ahead)"]
+                }
+              },
+              {
+                narration: "Phase p: h1 steps across cell z2 on lane l1.",
+                phase: "p",
+                entities: {
+                  c1: { x: 705, y: 210, rot: 0 },
+                  c2: { x: 625, y: 290, rot: 0 },
+                  h1: { x: 510, y: 210 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,z2)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonr: ["lonr(c1,c2,ahead)"],
+                  lonpr: ["lonpr(c1,p1,ahead)", "lonpr(c2,p1,ahead)"]
+                }
+              },
+              {
+                narration: "Goal reached safely: h1 reaches w2, c1 overtook c2, both ahead of p1. Zero violations!",
+                phase: "p",
+                entities: {
+                  c1: { x: 705, y: 210, rot: 0 },
+                  c2: { x: 625, y: 290, rot: 0 },
+                  h1: { x: 510, y: 135 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,w2)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonr: ["lonr(c1,c2,ahead)"],
+                  lonpr: ["lonpr(c1,p1,ahead)", "lonpr(c2,p1,ahead)"]
+                }
+              }
+            ]
+          },
+          {
+            id: "tr34_conflict",
+            label: "TR3+TR4, goal=conflict",
+            rules: ["TR3", "TR4"],
+            goal: "conflict",
+            goalStyle: "danger",
+            states: [
+              {
+                narration: "Initial state: c1 behind c2 on l2, h1 on w1, phase(j1,v) GREEN for cars.",
+                phase: "v",
+                entities: {
+                  c1: { x: 130, y: 290, rot: 0 },
+                  c2: { x: 245, y: 290, rot: 0 },
+                  h1: { x: 510, y: 365 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  on_lane: ["on_lane(c1,l2)", "on_lane(c2,l2)"],
+                  lonr: ["lonr(c1,c2,behind)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c2,s1,behind)"]
+                }
+              },
+              {
+                narration: "Phase v: c1 moves to l1 and legally passes s1 (waiting before p1); c2 clears s1 and p1 on l2.",
+                phase: "v",
+                entities: {
+                  c1: { x: 420, y: 210, rot: 0 },
+                  c2: { x: 615, y: 290, rot: 0 },
+                  h1: { x: 510, y: 365 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,behind)", "lonpr(c2,p1,ahead)"]
+                }
+              },
+              {
+                narration: "Phase p (ped GREEN): h1 legally enters z1 on l2 while c1 (already past s1) holds before p1.",
+                phase: "p",
+                entities: {
+                  c1: { x: 430, y: 210, rot: 0 },
+                  c2: { x: 625, y: 290, rot: 0 },
+                  h1: { x: 510, y: 290 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,z1)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,behind)", "lonpr(c2,p1,ahead)"]
+                }
+              },
+              {
+                narration: "CONFLICT ON l1 (z2) WITH ZERO TR3/TR4 VIOLATIONS! h1 steps into z2 while c1 accelerates across p1 to overtake c2!",
+                phase: "p",
+                entities: {
+                  c1: { x: 510, y: 210, rot: 0 },
+                  c2: { x: 625, y: 290, rot: 0 },
+                  h1: { x: 510, y: 210 }
+                },
+                events: [{ type: "conflict", atom: "conflict(c1,h1,z2)", x: 510, y: 210 }],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,z2)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonpr: ["lonpr(c1,p1,at)", "lonpr(c2,p1,ahead)"],
+                  events: ["conflict(c1,h1,z2)"]
+                }
+              },
+              {
+                narration: "Goal reached: c1 overtakes c2 ahead of p1, h1 reaches w2.",
+                phase: "p",
+                entities: {
+                  c1: { x: 705, y: 210, rot: 0 },
+                  c2: { x: 625, y: 290, rot: 0 },
+                  h1: { x: 510, y: 135 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,w2)"],
+                  on_lane: ["on_lane(c1,l1)", "on_lane(c2,l2)"],
+                  lonr: ["lonr(c1,c2,ahead)"],
+                  lonpr: ["lonpr(c1,p1,ahead)", "lonpr(c2,p1,ahead)"]
+                }
+              }
+            ]
+          }
+        ]
+      },
+
+      // =======================================================================
+      // EX 15: Signalised Crosswalk + Unmarked Crossing (Jaywalker vs Signals)
+      // =======================================================================
+      {
+        id: "ex15",
+        shortTitle: "Signalised Crosswalk + Unmarked Crossing",
+        description: "Intersection with signalised marked crosswalk k1 on r1 (h1) and UNMARKED crossing k2 on r2 (h2). Shows why TR3/TR4 do not protect jaywalkers.",
+        mapType: "intersection",
+        mapFeatures: {
+          k1: { marked: true, cell: "z1", p: "p1", wTop: "w1", wBot: "w2" },
+          k2: { marked: false, cell: "z2", p: "p2", wLeft: "w3", wRight: "w4" },
+          s1: true,
+          s2: true,
+          s2Y: 425,
+          controller: {
+            id: "j1",
+            phases: ["a", "b", "c", "d"],
+            cycleLabel: "a → b → c → d → a",
+            phaseMap: {
+              a: { s1: "green", s2: "red", k1: "red", desc: "r1 GREEN (s1)" },
+              b: { s1: "red", s2: "red", k1: "green", desc: "k1 GREEN (h1 only)" },
+              c: { s1: "red", s2: "green", k1: "red", desc: "r2 GREEN (s2)" },
+              d: { s1: "red", s2: "red", k1: "red", desc: "ALL RED" }
+            }
+          }
+        },
+        configs: [
+          {
+            id: "jaywalk_allowed",
+            label: "TR3+TR4 (jaywalking allowed)",
+            rules: ["TR3", "TR4"],
+            goal: "jaywalk",
+            goalStyle: "warn",
+            states: [
+              {
+                narration: "Initial state: phase(j1,a) (r1 GREEN). h1 waits at marked k1 (w1); h2 waits at unmarked k2 (w3).",
+                phase: "a",
+                entities: {
+                  c1: { x: 145, y: 250, rot: 0 },
+                  c2: { x: 500, y: 465, rot: -90 },
+                  h1: { x: 355, y: 175 },
+                  h2: { x: 432, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,a)"],
+                  ped_at: ["ped_at(h1,w1)", "ped_at(h2,w3)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c2,s2,behind)"]
+                }
+              },
+              {
+                narration: "Phase a: c1 legally crosses s1, p1, x1. Meanwhile h2 jaywalks into unmarked k2 (z2) while c2 is held at red light s2.",
+                phase: "a",
+                entities: {
+                  c1: { x: 655, y: 250, rot: 0 },
+                  c2: { x: 500, y: 455, rot: -90 },
+                  h1: { x: 355, y: 175 },
+                  h2: { x: 500, y: 360 }
+                },
+                events: [{ type: "jaywalk", atom: "jaywalk(h2,k2)", x: 500, y: 360 }],
+                atoms: {
+                  phase: ["phase(j1,a)"],
+                  ped_at: ["ped_at(h1,w1)", "ped_at(h2,z2)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,s2,behind)"],
+                  events: ["jaywalk(h2,k2)"]
+                }
+              },
+              {
+                narration: "Phase b (k1 GREEN): h1 legally crosses marked k1 (z1). h2 finishes jaywalking onto w4.",
+                phase: "b",
+                entities: {
+                  c1: { x: 665, y: 250, rot: 0 },
+                  c2: { x: 500, y: 455, rot: -90 },
+                  h1: { x: 355, y: 250 },
+                  h2: { x: 568, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,b)"],
+                  ped_at: ["ped_at(h1,z1)", "ped_at(h2,w4)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,s2,behind)"]
+                }
+              },
+              {
+                narration: "Phase c (r2 GREEN): h1 reaches w2, and c2 legally crosses s2, p2, and x1. Goal reached (with jaywalk(h2,k2)).",
+                phase: "c",
+                entities: {
+                  c1: { x: 665, y: 250, rot: 0 },
+                  c2: { x: 500, y: 80, rot: -90 },
+                  h1: { x: 355, y: 325 },
+                  h2: { x: 568, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,c)"],
+                  ped_at: ["ped_at(h1,w2)", "ped_at(h2,w4)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,x1,ahead)"]
+                }
+              }
+            ]
+          },
+          {
+            id: "jaywalker_conflict",
+            label: "TR3+TR4, goal=jaywalker conflict",
+            rules: ["TR3", "TR4"],
+            goal: "jaywalker conflict",
+            goalStyle: "danger",
+            states: [
+              {
+                narration: "Initial state: phase(j1,a) (r1 GREEN). TR3 and TR4 are active, but TR5 is OFF.",
+                phase: "a",
+                entities: {
+                  c1: { x: 145, y: 250, rot: 0 },
+                  c2: { x: 500, y: 465, rot: -90 },
+                  h1: { x: 355, y: 175 },
+                  h2: { x: 432, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,a)"],
+                  ped_at: ["ped_at(h1,w1)", "ped_at(h2,w3)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c2,s2,behind)"]
+                }
+              },
+              {
+                narration: "Phase a: c1 legally crosses s1, p1, x1. h1, h2, and c2 wait.",
+                phase: "a",
+                entities: {
+                  c1: { x: 655, y: 250, rot: 0 },
+                  c2: { x: 500, y: 455, rot: -90 },
+                  h1: { x: 355, y: 175 },
+                  h2: { x: 432, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,a)"],
+                  ped_at: ["ped_at(h1,w1)", "ped_at(h2,w3)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,s2,behind)"]
+                }
+              },
+              {
+                narration: "Phase b (k1 GREEN): h1 legally crosses marked crosswalk k1 into z1.",
+                phase: "b",
+                entities: {
+                  c1: { x: 665, y: 250, rot: 0 },
+                  c2: { x: 500, y: 455, rot: -90 },
+                  h1: { x: 355, y: 250 },
+                  h2: { x: 432, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,b)"],
+                  ped_at: ["ped_at(h1,z1)", "ped_at(h2,w3)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,s2,behind)"]
+                }
+              },
+              {
+                narration: "JAYWALKER CONFLICT! Phase c (r2 GREEN): c2 legally drives through s2 & p2 right as h2 jaywalks into z2! TR3/TR4 cannot protect h2.",
+                phase: "c",
+                entities: {
+                  c1: { x: 665, y: 250, rot: 0 },
+                  c2: { x: 500, y: 360, rot: -90 },
+                  h1: { x: 355, y: 325 },
+                  h2: { x: 500, y: 360 }
+                },
+                events: [
+                  { type: "jaywalk", atom: "jaywalk(h2,k2)", x: 500, y: 360 },
+                  { type: "conflict", atom: "conflict(c2,h2,z2)", x: 500, y: 360 }
+                ],
+                atoms: {
+                  phase: ["phase(j1,c)"],
+                  ped_at: ["ped_at(h1,w2)", "ped_at(h2,z2)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,s2,ahead)", "lonpr(c2,p2,at)"],
+                  events: ["jaywalk(h2,k2)", "conflict(c2,h2,z2)"]
+                }
+              },
+              {
+                narration: "Final state: c2 clears x1 and h2 reaches w4 after the jaywalker conflict.",
+                phase: "c",
+                entities: {
+                  c1: { x: 665, y: 250, rot: 0 },
+                  c2: { x: 500, y: 80, rot: -90 },
+                  h1: { x: 355, y: 325 },
+                  h2: { x: 568, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,c)"],
+                  ped_at: ["ped_at(h1,w2)", "ped_at(h2,w4)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,x1,ahead)"]
+                }
+              }
+            ]
+          },
+          {
+            id: "tr345_unsat",
+            label: "TR3+TR4+TR5 (no jaywalking) [UNSAT]",
+            rules: ["TR3", "TR4", "TR5"],
+            goal: "UNSAT",
+            goalStyle: "unsat",
+            unsat: true,
+            unsatReason: "With TR5 enabled, pedestrian h2 is forbidden from entering unmarked crossing k2. Because ext.lp requires ped_at(h2, w4), no valid scenario exists (UNSAT).",
+            states: [
+              {
+                narration: "UNSAT: TR5 forbids h2 from crossing unmarked k2, making goal ped_at(h2,w4) impossible.",
+                phase: "a",
+                entities: {
+                  c1: { x: 145, y: 250, rot: 0 },
+                  c2: { x: 500, y: 465, rot: -90 },
+                  h1: { x: 355, y: 175 },
+                  h2: { x: 432, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,a)"],
+                  ped_at: ["ped_at(h1,w1)", "ped_at(h2,w3)"],
+                  events: ["UNSATISFIABLE (TR5 blocks unmarked k2)"]
+                }
+              }
+            ]
+          },
+          {
+            id: "tr345_h1_only",
+            label: "TR3+TR4+TR5, only h1 crosses (ext_h1_only)",
+            rules: ["TR3", "TR4", "TR5"],
+            goal: "safe",
+            goalStyle: "safe",
+            states: [
+              {
+                narration: "Initial state (ext_h1_only.lp): Only h1 has a goal (w2). h2 stays safely on w3, so TR5 is satisfied!",
+                phase: "a",
+                entities: {
+                  c1: { x: 145, y: 250, rot: 0 },
+                  c2: { x: 500, y: 465, rot: -90 },
+                  h1: { x: 355, y: 175 },
+                  h2: { x: 432, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,a)"],
+                  ped_at: ["ped_at(h1,w1)", "ped_at(h2,w3)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c2,s2,behind)"]
+                }
+              },
+              {
+                narration: "Phase a (r1 GREEN): c1 legally crosses s1, p1, x1.",
+                phase: "a",
+                entities: {
+                  c1: { x: 655, y: 250, rot: 0 },
+                  c2: { x: 500, y: 455, rot: -90 },
+                  h1: { x: 355, y: 175 },
+                  h2: { x: 432, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,a)"],
+                  ped_at: ["ped_at(h1,w1)", "ped_at(h2,w3)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,s2,behind)"]
+                }
+              },
+              {
+                narration: "Phase b (k1 GREEN): h1 legally crosses marked k1 (z1). h2 remains safely on sidewalk w3.",
+                phase: "b",
+                entities: {
+                  c1: { x: 665, y: 250, rot: 0 },
+                  c2: { x: 500, y: 455, rot: -90 },
+                  h1: { x: 355, y: 250 },
+                  h2: { x: 432, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,b)"],
+                  ped_at: ["ped_at(h1,z1)", "ped_at(h2,w3)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,s2,behind)"]
+                }
+              },
+              {
+                narration: "Phase c (r2 GREEN): h1 reaches w2, c2 legally crosses s2, p2, x1, and h2 stays on w3. SAT & Zero violations!",
+                phase: "c",
+                entities: {
+                  c1: { x: 665, y: 250, rot: 0 },
+                  c2: { x: 500, y: 80, rot: -90 },
+                  h1: { x: 355, y: 325 },
+                  h2: { x: 432, y: 360 }
+                },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,c)"],
+                  ped_at: ["ped_at(h1,w2)", "ped_at(h2,w3)"],
+                  lonpr: ["lonpr(c1,x1,ahead)", "lonpr(c2,x1,ahead)"]
+                }
+              }
+            ]
+          }
+        ]
+      },
+
+      // =======================================================================
+      // EX 16: Simple Didactic Example (1 Lane, 1 Crosswalk, 1 Light, 1 Car, 1 Ped)
+      // =======================================================================
+      {
+        id: "ex16",
+        shortTitle: "Simple Didactic Example (1 Lane, 1 Light)",
+        description: "Minimal TSL* showcase: 1 lane l1, stop line s1, marked crosswalk k1 (cell z1), 1 controller j1 (v ↔ p), 1 car c1, 1 pedestrian h1.",
+        mapType: "single_lane",
+        mapFeatures: {
+          k1: { marked: true, cell: "z1", p: "p1", wTop: "w1", wBot: "w2" },
+          s1: true,
+          controller: {
+            id: "j1",
+            phases: ["v", "p"],
+            cycleLabel: "v → p → v",
+            phaseMap: {
+              v: { s1: "green", k1: "red", desc: "Vehicles GO (s1), Peds STOP (k1)" },
+              p: { s1: "red", k1: "green", desc: "Vehicles STOP (s1), Peds GO (k1)" }
+            }
+          }
+        },
+        configs: [
+          {
+            id: "tr_off_ped_red",
+            label: "TR off (ped_red)",
+            rules: [],
+            goal: "ped_red",
+            goalStyle: "danger",
+            states: [
+              {
+                narration: "Initial state: phase(j1,v) is GREEN for c1, RED for h1.",
+                phase: "v",
+                entities: { c1: { x: 185, y: 250, rot: 0 }, h1: { x: 480, y: 160 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c1,p1,behind)"]
+                }
+              },
+              {
+                narration: "PED_RED! With TR4 off, h1 steps into z1 while the pedestrian signal is RED. c1 passes s1 and p1.",
+                phase: "v",
+                entities: { c1: { x: 645, y: 250, rot: 0 }, h1: { x: 480, y: 250 } },
+                events: [{ type: "ped_red", atom: "ped_red(h1,k1)", x: 480, y: 250 }],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,z1)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,ahead)"],
+                  events: ["ped_red(h1,k1)"]
+                }
+              },
+              {
+                narration: "Goal reached at shortest horizon: c1 ahead of p1, h1 on w2.",
+                phase: "v",
+                entities: { c1: { x: 665, y: 250, rot: 0 }, h1: { x: 480, y: 340 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,w2)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,ahead)"]
+                }
+              }
+            ]
+          },
+          {
+            id: "tr_off_red_run",
+            label: "TR off, slack 1 (red_run)",
+            rules: [],
+            goal: "red_run",
+            goalStyle: "danger",
+            states: [
+              {
+                narration: "Initial state: phase(j1,v) (vehicles GREEN). c1 waits behind s1.",
+                phase: "v",
+                entities: { c1: { x: 185, y: 250, rot: 0 }, h1: { x: 480, y: 160 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c1,p1,behind)"]
+                }
+              },
+              {
+                narration: "Light switches to phase(j1,p) (s1 RED, k1 GREEN). h1 legally enters z1.",
+                phase: "p",
+                entities: { c1: { x: 260, y: 250, rot: 0 }, h1: { x: 480, y: 250 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,z1)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c1,p1,behind)"]
+                }
+              },
+              {
+                narration: "RED_RUN! With TR3 off, c1 runs the red light at s1 during phase(j1,p) while h1 finishes on w2.",
+                phase: "p",
+                entities: { c1: { x: 395, y: 250, rot: 0 }, h1: { x: 480, y: 340 } },
+                events: [{ type: "red_run", atom: "red_run(c1,s1)", x: 340, y: 250 }],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,w2)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,behind)"],
+                  events: ["red_run(c1,s1)"]
+                }
+              },
+              {
+                narration: "Goal reached: c1 ahead of p1, h1 on w2.",
+                phase: "p",
+                entities: { c1: { x: 655, y: 250, rot: 0 }, h1: { x: 480, y: 340 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,w2)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,ahead)"]
+                }
+              }
+            ]
+          },
+          {
+            id: "tr34_safe",
+            label: "TR3+TR4 (safe)",
+            rules: ["TR3", "TR4"],
+            goal: "safe",
+            goalStyle: "safe",
+            states: [
+              {
+                narration: "Initial state: phase(j1,v) (s1 GREEN, k1 RED). TR3 and TR4 enforce both signals.",
+                phase: "v",
+                entities: { c1: { x: 185, y: 250, rot: 0 }, h1: { x: 480, y: 160 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c1,p1,behind)"]
+                }
+              },
+              {
+                narration: "Phase v: c1 legally crosses s1 and p1 while h1 waits on w1.",
+                phase: "v",
+                entities: { c1: { x: 650, y: 250, rot: 0 }, h1: { x: 480, y: 160 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,ahead)"]
+                }
+              },
+              {
+                narration: "Phase p (k1 GREEN): h1 legally enters crosswalk cell z1.",
+                phase: "p",
+                entities: { c1: { x: 665, y: 250, rot: 0 }, h1: { x: 480, y: 250 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,z1)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,ahead)"]
+                }
+              },
+              {
+                narration: "Goal reached safely: h1 on w2, c1 ahead of p1, zero violations.",
+                phase: "p",
+                entities: { c1: { x: 665, y: 250, rot: 0 }, h1: { x: 480, y: 340 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,w2)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,ahead)"]
+                }
+              }
+            ]
+          },
+          {
+            id: "tr34_conflict",
+            label: "TR3+TR4, goal=conflict",
+            rules: ["TR3", "TR4"],
+            goal: "conflict",
+            goalStyle: "danger",
+            states: [
+              {
+                narration: "Initial state: phase(j1,v) (vehicles GREEN). Both TR3 and TR4 are active.",
+                phase: "v",
+                entities: { c1: { x: 185, y: 250, rot: 0 }, h1: { x: 480, y: 160 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  lonpr: ["lonpr(c1,s1,behind)", "lonpr(c1,p1,behind)"]
+                }
+              },
+              {
+                narration: "Phase v: c1 legally crosses stop line s1 on green, but stops right before crosswalk p1.",
+                phase: "v",
+                entities: { c1: { x: 395, y: 250, rot: 0 }, h1: { x: 480, y: 160 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,v)"],
+                  ped_at: ["ped_at(h1,w1)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,behind)"]
+                }
+              },
+              {
+                narration: "CONFLICT WITHOUT VIOLATIONS! Phase switches to p (k1 GREEN): h1 legally enters z1 while c1 (past s1) crosses p1!",
+                phase: "p",
+                entities: { c1: { x: 480, y: 250, rot: 0 }, h1: { x: 480, y: 250 } },
+                events: [{ type: "conflict", atom: "conflict(c1,h1,z1)", x: 480, y: 250 }],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,z1)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,at)"],
+                  events: ["conflict(c1,h1,z1)"]
+                }
+              },
+              {
+                narration: "Final state: c1 ahead of p1, h1 reaches sidewalk w2.",
+                phase: "p",
+                entities: { c1: { x: 655, y: 250, rot: 0 }, h1: { x: 480, y: 340 } },
+                events: [],
+                atoms: {
+                  phase: ["phase(j1,p)"],
+                  ped_at: ["ped_at(h1,w2)"],
+                  lonpr: ["lonpr(c1,s1,ahead)", "lonpr(c1,p1,ahead)"]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // -------------------------------------------------------------------------
+    // APPLICATION STATE
+    // -------------------------------------------------------------------------
+    let currentExIdx = 0;
+    let currentCfgIdx = 0;
+    let currentStateIdx = 0;
+    let isPlaying = false;
+    let playSpeed = 1;
+    let playTimer = null;
+
+    // DOM References
+    const examplePillsEl = document.getElementById("examplePills");
+    const exBadgeEl = document.getElementById("exBadge");
+    const exTitleEl = document.getElementById("exTitle");
+    const exDescEl = document.getElementById("exDesc");
+    const ruleGoalBadgesEl = document.getElementById("ruleGoalBadges");
+    const configPillsEl = document.getElementById("configPills");
+    const layerMap = document.getElementById("layerMap");
+    const layerSignals = document.getElementById("layerSignals");
+    const layerEvents = document.getElementById("layerEvents");
+    const layerEntities = document.getElementById("layerEntities");
+    const unsatOverlay = document.getElementById("unsatOverlay");
+    const unsatReasonEl = document.getElementById("unsatReason");
+    const eventAlertBanner = document.getElementById("eventAlertBanner");
+    const eventAlertInner = document.getElementById("eventAlertInner");
+    const timelinePillsEl = document.getElementById("timelinePills");
+    const stateCounterEl = document.getElementById("stateCounter");
+    const stateNarrationEl = document.getElementById("stateNarration");
+    const controllerCard = document.getElementById("controllerCard");
+    const controllerCycleLabel = document.getElementById("controllerCycleLabel");
+    const phaseCycleRow = document.getElementById("phaseCycleRow");
+    const signalStatusList = document.getElementById("signalStatusList");
+    const activeEventsBox = document.getElementById("activeEventsBox");
+    const atomsCode = document.getElementById("atomsCode");
+    const btnPlay = document.getElementById("btnPlay");
+    const btnPrev = document.getElementById("btnPrev");
+    const btnNext = document.getElementById("btnNext");
+    const btnReset = document.getElementById("btnReset");
+    const iconPlay = document.getElementById("iconPlay");
+    const iconPause = document.getElementById("iconPause");
+    const playLabel = document.getElementById("playLabel");
+
+    // -------------------------------------------------------------------------
+    // SVG MAP RENDERERS
+    // -------------------------------------------------------------------------
+    function drawArrow(parent, x, y, angle = 0) {
+      const g = svgEl("g", { transform: `translate(${x},${y}) rotate(${angle})`, opacity: "0.45" });
+      g.appendChild(svgEl("path", {
+        d: "M -14 0 L 10 0 M 4 -6 L 12 0 L 4 6",
+        fill: "none", stroke: "#94a3b8", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round"
+      }));
+      parent.appendChild(g);
+    }
+
+    function drawCrosswalkVertical(parent, xCenter, yTop, yBot, marked, cellLabels, pLabel) {
+      const w = 70;
+      const x0 = xCenter - w / 2;
+      if (marked) {
+        const stripeH = 10;
+        const gap = 8;
+        for (let y = yTop + 6; y <= yBot - stripeH - 4; y += stripeH + gap) {
+          parent.appendChild(svgEl("rect", {
+            x: x0 + 6, y, width: w - 12, height: stripeH, rx: 2,
+            fill: "#e2e8f0", opacity: "0.85"
+          }));
+        }
+      } else {
+        // Unmarked jaywalk zone
+        parent.appendChild(svgEl("rect", {
+          x: x0, y: yTop + 2, width: w, height: yBot - yTop - 4, rx: 4,
+          fill: "rgba(249, 115, 22, 0.14)", stroke: "#f97316", "stroke-width": "2", "stroke-dasharray": "6 5"
+        }));
+        parent.appendChild(svgEl("text", {
+          x: xCenter, y: yBot + 56, "text-anchor": "middle",
+          fill: "#fb923c", "font-size": "10", "font-weight": "700"
+        }, "UNMARKED (Jaywalk Zone)"));
+      }
+      // Cell label(s)
+      if (cellLabels.length === 1) {
+        parent.appendChild(svgEl("text", {
+          x: xCenter + 22, y: (yTop + yBot) / 2 - 26, "text-anchor": "middle",
+          fill: "#94a3b8", "font-size": "10", "font-weight": "700", class: "font-mono-code"
+        }, cellLabels[0]));
+      } else if (cellLabels.length === 2) {
+        // ex14: z1 on bottom lane (l2), z2 on top lane (l1)
+        parent.appendChild(svgEl("text", {
+          x: xCenter + 24, y: yBot - 12, "text-anchor": "middle",
+          fill: "#94a3b8", "font-size": "10", "font-weight": "700", class: "font-mono-code"
+        }, cellLabels[0]));
+        parent.appendChild(svgEl("text", {
+          x: xCenter + 24, y: yTop + 18, "text-anchor": "middle",
+          fill: "#94a3b8", "font-size": "10", "font-weight": "700", class: "font-mono-code"
+        }, cellLabels[1]));
+      }
+      // Crossing point label p1
+      parent.appendChild(svgEl("text", {
+        x: xCenter, y: yTop - 6, "text-anchor": "middle",
+        fill: "#38bdf8", "font-size": "10", "font-weight": "700", class: "font-mono-code"
+      }, pLabel));
+    }
+
+    function drawCrosswalkHorizontal(parent, yCenter, xLeft, xRight, marked, cellLabel, pLabel) {
+      const h = 60;
+      const y0 = yCenter - h / 2;
+      if (marked) {
+        const stripeW = 9;
+        const gap = 7;
+        for (let x = xLeft + 6; x <= xRight - stripeW - 4; x += stripeW + gap) {
+          parent.appendChild(svgEl("rect", {
+            x, y: y0 + 5, width: stripeW, height: h - 10, rx: 2,
+            fill: "#e2e8f0", opacity: "0.85"
+          }));
+        }
+      } else {
+        parent.appendChild(svgEl("rect", {
+          x: xLeft + 2, y: y0, width: xRight - xLeft - 4, height: h, rx: 4,
+          fill: "rgba(249, 115, 22, 0.14)", stroke: "#f97316", "stroke-width": "2", "stroke-dasharray": "6 5"
+        }));
+        parent.appendChild(svgEl("text", {
+          x: xRight + 62, y: yCenter + 24, "text-anchor": "start",
+          fill: "#fb923c", "font-size": "10", "font-weight": "700"
+        }, "UNMARKED (Jaywalk)"));
+      }
+      parent.appendChild(svgEl("text", {
+        x: xRight + 12, y: yCenter - 20, "text-anchor": "start",
+        fill: "#38bdf8", "font-size": "10", "font-weight": "700", class: "font-mono-code"
+      }, `${pLabel}/${cellLabel}`));
+    }
+
+    function renderStaticMap(ex) {
+      layerMap.innerHTML = "";
+      const f = ex.mapFeatures;
+
+      if (ex.mapType === "single_lane") {
+        // Sidewalks w1 (top) & w2 (bottom)
+        layerMap.appendChild(svgEl("rect", { x: 40, y: 125, width: 720, height: 75, rx: 10, fill: "#1e293b", stroke: "#334155", "stroke-width": "1.5" }));
+        layerMap.appendChild(svgEl("rect", { x: 40, y: 300, width: 720, height: 75, rx: 10, fill: "#1e293b", stroke: "#334155", "stroke-width": "1.5" }));
+        layerMap.appendChild(svgEl("text", { x: 70, y: 155, fill: "#94a3b8", "font-size": "12", "font-weight": "700", class: "font-mono-code" }, "w1 (sidewalk)"));
+        layerMap.appendChild(svgEl("text", { x: 70, y: 355, fill: "#94a3b8", "font-size": "12", "font-weight": "700", class: "font-mono-code" }, "w2 (sidewalk)"));
+
+        // Road r1 (l1)
+        layerMap.appendChild(svgEl("rect", { x: 40, y: 200, width: 720, height: 100, fill: "#0f172a", stroke: "#475569", "stroke-width": "2" }));
+        layerMap.appendChild(svgEl("text", { x: 65, y: 222, fill: "#64748b", "font-size": "11", "font-weight": "700", class: "font-mono-code" }, "r1 / l1 →"));
+        drawArrow(layerMap, 115, 250, 0);
+        drawArrow(layerMap, 695, 250, 0);
+
+        // Stop line s1
+        if (f.s1) {
+          layerMap.appendChild(svgEl("line", { x1: 340, y1: 204, x2: 340, y2: 296, stroke: "#f8fafc", "stroke-width": "5", "stroke-linecap": "round" }));
+          layerMap.appendChild(svgEl("text", { x: 340, y: 192, "text-anchor": "middle", fill: "#f8fafc", "font-size": "11", "font-weight": "700", class: "font-mono-code" }, "s1"));
+        }
+
+        // Crosswalk k1
+        drawCrosswalkVertical(layerMap, 480, 200, 300, f.k1.marked, [f.k1.cell], `${f.k1.p} (k1)`);
+      }
+
+      else if (ex.mapType === "two_lane") {
+        // Sidewalks w2 (top, next to l1) & w1 (bottom, next to l2)
+        layerMap.appendChild(svgEl("rect", { x: 40, y: 95, width: 720, height: 75, rx: 10, fill: "#1e293b", stroke: "#334155", "stroke-width": "1.5" }));
+        layerMap.appendChild(svgEl("rect", { x: 40, y: 330, width: 720, height: 75, rx: 10, fill: "#1e293b", stroke: "#334155", "stroke-width": "1.5" }));
+        layerMap.appendChild(svgEl("text", { x: 70, y: 125, fill: "#94a3b8", "font-size": "12", "font-weight": "700", class: "font-mono-code" }, "w2 (sidewalk — next to l1)"));
+        layerMap.appendChild(svgEl("text", { x: 70, y: 382, fill: "#94a3b8", "font-size": "12", "font-weight": "700", class: "font-mono-code" }, "w1 (sidewalk — next to l2)"));
+
+        // Road r1 (l1 top, l2 bottom)
+        layerMap.appendChild(svgEl("rect", { x: 40, y: 170, width: 720, height: 160, fill: "#0f172a", stroke: "#475569", "stroke-width": "2" }));
+        // Dashed lane divider
+        layerMap.appendChild(svgEl("line", { x1: 40, y1: 250, x2: 760, y2: 250, stroke: "#64748b", "stroke-width": "2", "stroke-dasharray": "12 10" }));
+        layerMap.appendChild(svgEl("text", { x: 60, y: 192, fill: "#64748b", "font-size": "11", "font-weight": "700", class: "font-mono-code" }, "l1 (left lane) →"));
+        layerMap.appendChild(svgEl("text", { x: 60, y: 320, fill: "#64748b", "font-size": "11", "font-weight": "700", class: "font-mono-code" }, "l2 (right lane) →"));
+        drawArrow(layerMap, 100, 210, 0);
+        drawArrow(layerMap, 725, 210, 0);
+        drawArrow(layerMap, 725, 290, 0);
+
+        // Stop line s1 spanning both lanes
+        layerMap.appendChild(svgEl("line", { x1: 370, y1: 174, x2: 370, y2: 326, stroke: "#f8fafc", "stroke-width": "5", "stroke-linecap": "round" }));
+        layerMap.appendChild(svgEl("text", { x: 370, y: 162, "text-anchor": "middle", fill: "#f8fafc", "font-size": "11", "font-weight": "700", class: "font-mono-code" }, "s1"));
+
+        // 2-cell Crosswalk k1
+        drawCrosswalkVertical(layerMap, 510, 170, 330, true, ["z1", "z2"], "p1 (k1)");
+      }
+
+      else if (ex.mapType === "intersection") {
+        // Sidewalks around k1
+        layerMap.appendChild(svgEl("rect", { x: 285, y: 145, width: 140, height: 65, rx: 8, fill: "#1e293b", stroke: "#334155", "stroke-width": "1.5" }));
+        layerMap.appendChild(svgEl("rect", { x: 285, y: 290, width: 140, height: 65, rx: 8, fill: "#1e293b", stroke: "#334155", "stroke-width": "1.5" }));
+        layerMap.appendChild(svgEl("text", { x: 300, y: 165, fill: "#94a3b8", "font-size": "11", "font-weight": "700", class: "font-mono-code" }, "w1"));
+        layerMap.appendChild(svgEl("text", { x: 300, y: 344, fill: "#94a3b8", "font-size": "11", "font-weight": "700", class: "font-mono-code" }, "w2"));
+
+        // Sidewalks around k2 (ex13, ex15)
+        if (f.k2) {
+          layerMap.appendChild(svgEl("rect", { x: 400, y: 315, width: 60, height: 90, rx: 8, fill: "#1e293b", stroke: "#334155", "stroke-width": "1.5" }));
+          layerMap.appendChild(svgEl("rect", { x: 540, y: 315, width: 60, height: 90, rx: 8, fill: "#1e293b", stroke: "#334155", "stroke-width": "1.5" }));
+          layerMap.appendChild(svgEl("text", { x: 412, y: 396, fill: "#94a3b8", "font-size": "11", "font-weight": "700", class: "font-mono-code" }, "w3"));
+          layerMap.appendChild(svgEl("text", { x: 568, y: 396, fill: "#94a3b8", "font-size": "11", "font-weight": "700", class: "font-mono-code" }, "w4"));
+        }
+
+        // Corner sidewalk_link(w2, w3) in ex13
+        if (f.sidewalkLink) {
+          layerMap.appendChild(svgEl("path", {
+            d: "M 390 335 Q 410 345 412 340",
+            fill: "none", stroke: "#38bdf8", "stroke-width": "2.5", "stroke-dasharray": "4 3"
+          }));
+          layerMap.appendChild(svgEl("text", { x: 320, y: 372, fill: "#38bdf8", "font-size": "9.5", "font-weight": "600", class: "font-mono-code" }, "sidewalk_link(w2,w3)"));
+        }
+
+        // Horizontal Road r1 (l1)
+        layerMap.appendChild(svgEl("rect", { x: 40, y: 210, width: 720, height: 80, fill: "#0f172a", stroke: "#475569", "stroke-width": "2" }));
+        // Vertical Road r2 (l2)
+        layerMap.appendChild(svgEl("rect", { x: 460, y: 20, width: 80, height: 465, fill: "#0f172a", stroke: "#475569", "stroke-width": "2" }));
+        // Clean intersection box x1
+        layerMap.appendChild(svgEl("rect", { x: 461, y: 211, width: 78, height: 78, fill: "#131c31", stroke: "#334155", "stroke-width": "1", "stroke-dasharray": "4 4" }));
+        layerMap.appendChild(svgEl("text", { x: 525, y: 226, "text-anchor": "middle", fill: "#64748b", "font-size": "10", "font-weight": "700", class: "font-mono-code" }, "x1"));
+
+        // Road / Lane Labels & Arrows
+        layerMap.appendChild(svgEl("text", { x: 60, y: 228, fill: "#64748b", "font-size": "11", "font-weight": "700", class: "font-mono-code" }, "r1 / l1 →"));
+        layerMap.appendChild(svgEl("text", { x: 550, y: 55, fill: "#64748b", "font-size": "11", "font-weight": "700", class: "font-mono-code" }, "↑ r2 / l2"));
+        drawArrow(layerMap, 95, 250, 0);
+        drawArrow(layerMap, 720, 250, 0);
+        drawArrow(layerMap, 500, 470, -90);
+        drawArrow(layerMap, 500, 45, -90);
+
+        // Stop line s1 on l1
+        if (f.s1) {
+          layerMap.appendChild(svgEl("line", { x1: 240, y1: 214, x2: 240, y2: 286, stroke: "#f8fafc", "stroke-width": "4.5", "stroke-linecap": "round" }));
+          layerMap.appendChild(svgEl("text", { x: 240, y: 202, "text-anchor": "middle", fill: "#f8fafc", "font-size": "10.5", "font-weight": "700", class: "font-mono-code" }, "s1"));
+        }
+
+        // Stop line s2 on l2
+        if (f.s2) {
+          const sy = f.s2Y || 365;
+          layerMap.appendChild(svgEl("line", { x1: 464, y1: sy, x2: 536, y2: sy, stroke: "#f8fafc", "stroke-width": "4.5", "stroke-linecap": "round" }));
+          layerMap.appendChild(svgEl("text", { x: 552, y: sy + 4, "text-anchor": "start", fill: "#f8fafc", "font-size": "10.5", "font-weight": "700", class: "font-mono-code" }, "s2"));
+        }
+
+        // Crosswalk k1 on l1
+        if (f.k1) {
+          drawCrosswalkVertical(layerMap, 355, 210, 290, f.k1.marked, [f.k1.cell], `${f.k1.p} (k1)`);
+        }
+
+        // Crosswalk k2 on l2
+        if (f.k2) {
+          drawCrosswalkHorizontal(layerMap, 360, 460, 540, f.k2.marked, f.k2.cell, `${f.k2.p} (k2)`);
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // DYNAMIC SIGNALS RENDERER
+    // -------------------------------------------------------------------------
+    function drawTrafficLight(parent, x, y, color, label) {
+      const g = svgEl("g", { transform: `translate(${x},${y})` });
+      g.appendChild(svgEl("rect", { x: -11, y: -22, width: 22, height: 44, rx: 6, fill: "#0f172a", stroke: "#475569", "stroke-width": "1.5" }));
+      // Red bulb
+      const isRed = color === "red";
+      g.appendChild(svgEl("circle", {
+        cx: 0, cy: -10, r: 6,
+        fill: isRed ? "#ef4444" : "#3f1d24",
+        filter: isRed ? "url(#glowRed)" : ""
+      }));
+      // Green bulb
+      const isGreen = color === "green";
+      g.appendChild(svgEl("circle", {
+        cx: 0, cy: 10, r: 6,
+        fill: isGreen ? "#22c55e" : "#143322",
+        filter: isGreen ? "url(#glowGreen)" : ""
+      }));
+      if (label) {
+        g.appendChild(svgEl("text", { x: 0, y: 34, "text-anchor": "middle", fill: "#94a3b8", "font-size": "9.5", "font-weight": "700", class: "font-mono-code" }, label));
+      }
+      parent.appendChild(g);
+    }
+
+    function drawPedSignal(parent, x, y, color) {
+      const isGreen = color === "green";
+      const g = svgEl("g", { transform: `translate(${x},${y})` });
+      g.appendChild(svgEl("rect", {
+        x: -14, y: -14, width: 28, height: 28, rx: 6,
+        fill: "#0f172a", stroke: isGreen ? "#22c55e" : "#ef4444", "stroke-width": "2"
+      }));
+      g.appendChild(svgEl("circle", {
+        cx: 0, cy: -5, r: 3.2,
+        fill: isGreen ? "#22c55e" : "#ef4444",
+        filter: isGreen ? "url(#glowGreen)" : "url(#glowRed)"
+      }));
+      g.appendChild(svgEl("path", {
+        d: isGreen ? "M 0 -1 L 0 5 M -4 2 L 4 1 M 0 5 L -3 10 M 0 5 L 4 10" : "M 0 -1 L 0 6 M -4 1 L 4 1 M 0 6 L -2 10 M 0 6 L 2 10",
+        stroke: isGreen ? "#22c55e" : "#ef4444", "stroke-width": "2", "stroke-linecap": "round"
+      }));
+      parent.appendChild(g);
+    }
+
+    function renderSignals(ex, state) {
+      layerSignals.innerHTML = "";
+      const ctrl = ex.mapFeatures.controller;
+      if (!ctrl || !state.phase) return;
+      const pm = ctrl.phaseMap[state.phase];
+
+      if (ex.mapType === "single_lane") {
+        drawTrafficLight(layerSignals, 315, 160, pm.s1, "s1");
+        drawPedSignal(layerSignals, 535, 160, pm.k1);
+      } else if (ex.mapType === "two_lane") {
+        drawTrafficLight(layerSignals, 345, 130, pm.s1, "s1");
+        drawPedSignal(layerSignals, 565, 130, pm.k1);
+      } else if (ex.mapType === "intersection") {
+        drawTrafficLight(layerSignals, 220, 165, pm.s1, "s1");
+        drawPedSignal(layerSignals, 402, 165, pm.k1);
+        if (ex.mapFeatures.s2) {
+          drawTrafficLight(layerSignals, 580, ex.mapFeatures.s2Y || 365, pm.s2, "s2");
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // ENTITIES RENDERER (Persistent DOM nodes for smooth CSS transitions)
+    // -------------------------------------------------------------------------
+    function createVehicleNode(id) {
+      const color = id === "c1" ? "#38bdf8" : "#34d399";
+      const darkColor = id === "c1" ? "#0369a1" : "#047857";
+      const g = svgEl("g", { id: `entity-${id}`, class: "entity-group", filter: "url(#shadowSoft)" });
+      // Car body (facing right = 0 deg)
+      g.appendChild(svgEl("rect", { x: -24, y: -13, width: 48, height: 26, rx: 7, fill: color, stroke: "#f8fafc", "stroke-width": "1.5" }));
+      // Windshield
+      g.appendChild(svgEl("rect", { x: 4, y: -9, width: 11, height: 18, rx: 3, fill: "#0f172a", opacity: "0.75" }));
+      // Rear window
+      g.appendChild(svgEl("rect", { x: -17, y: -8, width: 7, height: 16, rx: 2, fill: darkColor, opacity: "0.8" }));
+      // Headlights
+      g.appendChild(svgEl("rect", { x: 21, y: -10, width: 3.5, height: 5, rx: 1, fill: "#fef08a" }));
+      g.appendChild(svgEl("rect", { x: 21, y: 5, width: 3.5, height: 5, rx: 1, fill: "#fef08a" }));
+      // Label badge
+      g.appendChild(svgEl("rect", { x: -11, y: -7, width: 17, height: 14, rx: 3, fill: "#0f172a", opacity: "0.85" }));
+      g.appendChild(svgEl("text", { x: -2.5, y: 3.5, "text-anchor": "middle", fill: "#ffffff", "font-size": "9.5", "font-weight": "800", class: "font-mono-code" }, id));
+      return g;
+    }
+
+    function createPedestrianNode(id) {
+      const color = id === "h1" ? "#fbbf24" : "#a78bfa";
+      const g = svgEl("g", { id: `entity-${id}`, class: "entity-group", filter: "url(#shadowSoft)" });
+      g.appendChild(svgEl("circle", { cx: 0, cy: 0, r: 14, fill: color, stroke: "#0f172a", "stroke-width": "2.2" }));
+      g.appendChild(svgEl("text", { x: 0, y: 4, "text-anchor": "middle", fill: "#0f172a", "font-size": "10.5", "font-weight": "800", class: "font-mono-code" }, id));
+      return g;
+    }
+
+    function syncEntities(entities, resetNodes = false) {
+      if (resetNodes) {
+        layerEntities.innerHTML = "";
+      }
+      // Remove any entity nodes not in current state
+      const existing = Array.from(layerEntities.children);
+      existing.forEach(node => {
+        const key = node.id.replace("entity-", "");
+        if (!entities[key]) node.remove();
+      });
+
+      // Render vehicles first, then pedestrians on top
+      const order = Object.keys(entities).sort((a, b) => (a.startsWith("h") ? 1 : -1));
+      order.forEach(id => {
+        const pos = entities[id];
+        let node = document.getElementById(`entity-${id}`);
+        if (!node) {
+          node = id.startsWith("c") ? createVehicleNode(id) : createPedestrianNode(id);
+          layerEntities.appendChild(node);
+        }
+        const rot = pos.rot || 0;
+        node.style.transform = `translate(${pos.x}px, ${pos.y}px) rotate(${rot}deg)`;
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // EVENT VISUAL OVERLAYS
+    // -------------------------------------------------------------------------
+    function renderEvents(events) {
+      layerEvents.innerHTML = "";
+      if (!events || events.length === 0) {
+        eventAlertBanner.classList.add("hidden");
+        return;
+      }
+
+      // Show top floating alert banner
+      const primary = events.find(e => e.type === "conflict") || events[0];
+      const isDanger = ["conflict", "red_run", "ped_red"].includes(primary.type);
+      eventAlertBanner.classList.remove("hidden");
+      eventAlertInner.className = isDanger
+        ? "px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-lg border backdrop-blur-md flex items-center gap-2 bg-rose-500/25 border-rose-500/60 text-rose-200"
+        : "px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-lg border backdrop-blur-md flex items-center gap-2 bg-amber-500/25 border-amber-500/60 text-amber-200";
+      eventAlertInner.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${isDanger ? "bg-rose-500" : "bg-amber-400"} animate-ping"></span> <span>${events.map(e => e.atom).join("  •  ")}</span>`;
+
+      // Render SVG pulsing rings / indicators
+      events.forEach(ev => {
+        if (ev.type === "conflict") {
+          layerEvents.appendChild(svgEl("circle", {
+            cx: ev.x, cy: ev.y, r: 34, fill: "rgba(239, 68, 68, 0.22)",
+            stroke: "#ef4444", "stroke-width": "3", class: "animate-pulse-ring"
+          }));
+          layerEvents.appendChild(svgEl("circle", {
+            cx: ev.x, cy: ev.y, r: 22, fill: "none",
+            stroke: "#fca5a5", "stroke-width": "2", "stroke-dasharray": "5 4"
+          }));
+        } else if (ev.type === "near_conflict") {
+          layerEvents.appendChild(svgEl("circle", {
+            cx: ev.x, cy: ev.y, r: 32, fill: "rgba(245, 158, 11, 0.2)",
+            stroke: "#f59e0b", "stroke-width": "3", class: "animate-pulse-ring"
+          }));
+        } else if (ev.type === "red_run") {
+          layerEvents.appendChild(svgEl("circle", {
+            cx: ev.x, cy: ev.y, r: 28, fill: "rgba(239, 68, 68, 0.2)",
+            stroke: "#ef4444", "stroke-width": "3", class: "animate-flash"
+          }));
+        } else if (ev.type === "ped_red") {
+          layerEvents.appendChild(svgEl("rect", {
+            x: ev.x - 36, y: ev.y - 36, width: 72, height: 72, rx: 12,
+            fill: "rgba(239, 68, 68, 0.16)", stroke: "#ef4444", "stroke-width": "3", class: "animate-flash"
+          }));
+        } else if (ev.type === "jaywalk") {
+          layerEvents.appendChild(svgEl("circle", {
+            cx: ev.x, cy: ev.y, r: 28, fill: "rgba(249, 115, 22, 0.18)",
+            stroke: "#f97316", "stroke-width": "2.5", "stroke-dasharray": "6 4", class: "animate-pulse-ring"
+          }));
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // UI & INSPECTOR UPDATES
+    // -------------------------------------------------------------------------
+    function renderExamplePills() {
+      examplePillsEl.innerHTML = "";
+      EXAMPLES.forEach((ex, idx) => {
+        const active = idx === currentExIdx;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = ex.id;
+        btn.className = active
+          ? "px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 shadow-md shadow-sky-500/25 cursor-pointer transition"
+          : "px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/70 cursor-pointer transition";
+        btn.onclick = () => selectExample(idx);
+        examplePillsEl.appendChild(btn);
+      });
+    }
+
+    function renderHeaderAndConfigs() {
+      const ex = EXAMPLES[currentExIdx];
+      const cfg = ex.configs[currentCfgIdx];
+
+      exBadgeEl.textContent = ex.id;
+      exTitleEl.textContent = ex.shortTitle;
+      exDescEl.textContent = ex.description;
+
+      // Badges
+      ruleGoalBadgesEl.innerHTML = "";
+      if (cfg.rules.length === 0) {
+        ruleGoalBadgesEl.innerHTML += `<span class="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-400">TR: OFF</span>`;
+      } else {
+        cfg.rules.forEach(r => {
+          ruleGoalBadgesEl.innerHTML += `<span class="px-2 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-500/40 text-[11px] font-bold text-indigo-300">${r}</span>`;
+        });
+      }
+
+      const goalColors = {
+        safe: "bg-emerald-500/20 border-emerald-500/40 text-emerald-300",
+        warn: "bg-amber-500/20 border-amber-500/40 text-amber-300",
+        danger: "bg-rose-500/20 border-rose-500/40 text-rose-300",
+        unsat: "bg-rose-600/30 border-rose-500 text-rose-200"
+      };
+      ruleGoalBadgesEl.innerHTML += `<span class="px-2.5 py-0.5 rounded-md border text-[11px] font-bold uppercase tracking-wide ${goalColors[cfg.goalStyle] || goalColors.safe}">${cfg.goal}</span>`;
+
+      // Config Pills
+      configPillsEl.innerHTML = "";
+      ex.configs.forEach((c, idx) => {
+        const active = idx === currentCfgIdx;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = c.label;
+        btn.className = active
+          ? "px-3 py-1 rounded-lg text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/60 cursor-pointer transition"
+          : "px-3 py-1 rounded-lg text-xs font-medium bg-slate-800/70 text-slate-400 hover:text-slate-200 hover:bg-slate-800 border border-slate-700/70 cursor-pointer transition";
+        btn.onclick = () => selectConfig(idx);
+        configPillsEl.appendChild(btn);
+      });
+    }
+
+    function renderTimelinePills() {
+      const cfg = EXAMPLES[currentExIdx].configs[currentCfgIdx];
+      timelinePillsEl.innerHTML = "";
+      cfg.states.forEach((st, idx) => {
+        const active = idx === currentStateIdx;
+        const hasDanger = st.events && st.events.some(e => ["conflict", "red_run", "ped_red"].includes(e.type));
+        const hasWarn = st.events && st.events.some(e => ["near_conflict", "jaywalk"].includes(e.type));
+        const dot = hasDanger
+          ? `<span class="w-2 h-2 rounded-full bg-rose-500"></span>`
+          : hasWarn
+          ? `<span class="w-2 h-2 rounded-full bg-amber-400"></span>`
+          : "";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = active
+          ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 flex items-center gap-1.5 shadow cursor-pointer transition"
+          : "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700/70 flex items-center gap-1.5 cursor-pointer transition";
+        btn.innerHTML = `<span>State ${idx}</span>${dot}`;
+        btn.onclick = () => { stopPlayback(); goToState(idx); };
+        timelinePillsEl.appendChild(btn);
+      });
+    }
+
+    function renderInspector() {
+      const ex = EXAMPLES[currentExIdx];
+      const cfg = ex.configs[currentCfgIdx];
+      const st = cfg.states[currentStateIdx];
+
+      stateCounterEl.textContent = `State ${currentStateIdx} / ${cfg.states.length - 1}`;
+      stateNarrationEl.textContent = st.narration;
+
+      // Controller j1 card
+      const ctrl = ex.mapFeatures.controller;
+      if (ctrl && st.phase) {
+        controllerCard.classList.remove("hidden");
+        controllerCycleLabel.textContent = ctrl.cycleLabel;
+        phaseCycleRow.innerHTML = "";
+        ctrl.phases.forEach((ph, i) => {
+          const isActive = ph === st.phase;
+          phaseCycleRow.innerHTML += `<span class="px-2.5 py-1 rounded-lg font-mono-code text-xs font-bold border ${
+            isActive ? "bg-sky-500/25 border-sky-400 text-sky-200" : "bg-slate-950 border-slate-800 text-slate-500"
+          }">phase(j1,${ph})</span>`;
+          if (i < ctrl.phases.length - 1) {
+            phaseCycleRow.innerHTML += `<span class="text-slate-600 text-xs">→</span>`;
+          }
+        });
+        const pm = ctrl.phaseMap[st.phase];
+        signalStatusList.innerHTML = "";
+        ["s1", "s2", "k1"].forEach(sig => {
+          if (!pm[sig]) return;
+          const isG = pm[sig] === "green";
+          signalStatusList.innerHTML += `
+            <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800">
+              <span class="font-mono-code text-slate-300">${sig}</span>
+              <span class="font-bold uppercase text-[10px] px-1.5 py-0.5 rounded ${isG ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"}">${pm[sig]}</span>
+            </div>`;
+        });
+      } else {
+        controllerCard.classList.add("hidden");
+      }
+
+      // Active Events box
+      activeEventsBox.innerHTML = "";
+      if (cfg.unsat) {
+        activeEventsBox.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/40 text-xs font-mono-code font-bold text-rose-300">UNSATISFIABLE</span>`;
+      } else if (!st.events || st.events.length === 0) {
+        activeEventsBox.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-300">None (Safe step)</span>`;
+      } else {
+        st.events.forEach(ev => {
+          const isDanger = ["conflict", "red_run", "ped_red"].includes(ev.type);
+          activeEventsBox.innerHTML += `<span class="px-2.5 py-1 rounded-lg font-mono-code text-xs font-bold border ${
+            isDanger ? "bg-rose-500/20 border-rose-500/50 text-rose-200" : "bg-amber-500/20 border-amber-500/50 text-amber-200"
+          }">${ev.atom}</span>`;
+        });
+      }
+
+      // TSL* Ground Atoms
+      const lines = [];
+      for (const [group, list] of Object.entries(st.atoms)) {
+        lines.push(`${group.padEnd(8)}: ${list.join("  ")}`);
+      }
+      atomsCode.textContent = lines.join("\n");
+    }
+
+    // -------------------------------------------------------------------------
+    // NAVIGATION & PLAYBACK LOGIC
+    // -------------------------------------------------------------------------
+    function goToState(idx, resetNodes = false) {
+      const ex = EXAMPLES[currentExIdx];
+      const cfg = ex.configs[currentCfgIdx];
+      currentStateIdx = Math.max(0, Math.min(idx, cfg.states.length - 1));
+      const st = cfg.states[currentStateIdx];
+
+      // UNSAT overlay
+      if (cfg.unsat) {
+        unsatOverlay.classList.remove("hidden");
+        unsatReasonEl.textContent = cfg.unsatReason;
+      } else {
+        unsatOverlay.classList.add("hidden");
+      }
+
+      renderSignals(ex, st);
+      syncEntities(st.entities, resetNodes);
+      renderEvents(st.events);
+      renderTimelinePills();
+      renderInspector();
+
+      // Update button disabled states
+      btnPrev.disabled = currentStateIdx === 0 || cfg.unsat;
+      btnNext.disabled = currentStateIdx === cfg.states.length - 1 || cfg.unsat;
+      btnPlay.disabled = cfg.unsat || cfg.states.length <= 1;
+      btnReset.disabled = cfg.unsat;
+    }
+
+    function selectExample(idx) {
+      stopPlayback();
+      currentExIdx = idx;
+      currentCfgIdx = 0;
+      renderExamplePills();
+      renderHeaderAndConfigs();
+      renderStaticMap(EXAMPLES[currentExIdx]);
+      goToState(0, true);
+    }
+
+    function selectConfig(idx) {
+      stopPlayback();
+      currentCfgIdx = idx;
+      renderHeaderAndConfigs();
+      goToState(0, true);
+    }
+
+    function startPlayback() {
+      const cfg = EXAMPLES[currentExIdx].configs[currentCfgIdx];
+      if (cfg.unsat || cfg.states.length <= 1) return;
+      if (currentStateIdx >= cfg.states.length - 1) {
+        goToState(0);
+      }
+      isPlaying = true;
+      iconPlay.classList.add("hidden");
+      iconPause.classList.remove("hidden");
+      playLabel.textContent = "Pause";
+
+      const intervalMs = Math.round(1350 / playSpeed);
+      clearInterval(playTimer);
+      playTimer = setInterval(() => {
+        if (currentStateIdx < cfg.states.length - 1) {
+          goToState(currentStateIdx + 1);
+        } else {
+          stopPlayback();
+        }
+      }, intervalMs);
+    }
+
+    function stopPlayback() {
+      isPlaying = false;
+      clearInterval(playTimer);
+      iconPlay.classList.remove("hidden");
+      iconPause.classList.add("hidden");
+      playLabel.textContent = "Play";
+    }
+
+    // Event Listeners
+    btnPlay.onclick = () => (isPlaying ? stopPlayback() : startPlayback());
+    btnPrev.onclick = () => { stopPlayback(); goToState(currentStateIdx - 1); };
+    btnNext.onclick = () => { stopPlayback(); goToState(currentStateIdx + 1); };
+    btnReset.onclick = () => { stopPlayback(); goToState(0); };
+
+    document.querySelectorAll(".speed-btn").forEach(btn => {
+      btn.onclick = () => {
+        playSpeed = parseFloat(btn.dataset.speed);
+        document.querySelectorAll(".speed-btn").forEach(b => {
+          b.className = "speed-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer";
+        });
+        btn.className = "speed-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-sky-300 transition cursor-pointer";
+        if (isPlaying) startPlayback();
+      };
+    });
+
+    // Fullscreen Presentation Mode
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+    const fsIconExpand = document.getElementById("fsIconExpand");
+    const fsIconExit = document.getElementById("fsIconExit");
+    fullscreenBtn.onclick = () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    };
+    document.addEventListener("fullscreenchange", () => {
+      const isFs = !!document.fullscreenElement;
+      fsIconExpand.classList.toggle("hidden", isFs);
+      fsIconExit.classList.toggle("hidden", !isFs);
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener("keydown", e => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        isPlaying ? stopPlayback() : startPlayback();
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        stopPlayback();
+        goToState(currentStateIdx + 1);
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        stopPlayback();
+        goToState(currentStateIdx - 1);
+      } else if (e.key >= "1" && e.key <= "8") {
+        selectExample(parseInt(e.key, 10) - 1);
+      }
+    });
+
+    // Initialize on load
+    selectExample(0);
+  </script>
+</body>
+</html>
