@@ -1,3 +1,5 @@
+#!/usr/bin/env python
+
 """Command line for solving TSL and TSL* scenarios.
 
 A thin layer over the library in lib/; all solving logic lives there.
