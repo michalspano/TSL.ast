@@ -1,4 +1,4 @@
-% Output of the TSL* atoms (load together with show.lp).
+% Output of the TSL* atoms (load together with asp/tsl/show.lp).
 #show ped_at/2.
 #show phase/2.
 #show conflict/3.

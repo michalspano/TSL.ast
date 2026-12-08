@@ -32,9 +32,13 @@ successor(f1,l2).
 successor(f1,l3).
 ```
 
-You can create `car.lp` and `map.lp` under the `asp/` folder, then run
+These blocks are stored as `examples/ex3/scenario.lp` and `examples/ex3/map.lp`. Run
 ```shell
-telingo 0 map.lp car.lp rules.lp show.lp
+make run EX=ex3    # or: python main.py --example ex3 --show
+```
+which calls Telingo as
+```shell
+telingo 0 examples/ex3/map.lp examples/ex3/scenario.lp asp/tsl/rules.lp asp/tsl/show.lp --imax=20
 ```
 You will get 2 answer sets:
 ```

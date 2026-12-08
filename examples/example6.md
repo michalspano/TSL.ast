@@ -107,8 +107,12 @@ successor(n6,n2,l62).
 
 In this example, a vehicle (c1) is on lane l1 and is required to make a left turn to l5. Another vehicle (c2) is located on l4 and wants to drive forward to l2.
 
-You can create `car.lp` and `map.lp` under the `asp/` folder, then run
+These blocks are stored as `examples/ex6/scenario.lp` and `examples/ex6/map.lp`. Run
 ```shell
-telingo 0 map.lp car.lp rules.lp show.lp
+make run EX=ex6    # or: python main.py --example ex6 --show
+```
+which calls Telingo as
+```shell
+telingo 0 examples/ex6/map.lp examples/ex6/scenario.lp asp/tsl/rules.lp asp/tsl/show.lp --imax=20
 ```
 You will get 64 answer sets with 9 scenes in each.

@@ -6,7 +6,9 @@
 
 | Path | Contents |
 |---|---|
-| `asp/` | the encoding: `rules.lp` (original TSL, unchanged), `tslstar/` (TSL* modules and traffic rules), `goals/`, `check/` |
+| `asp/tsl/` | original TSL encoding, unchanged: `rules.lp`, `show.lp`, `horizon.lp` |
+| `asp/tslstar/` | the TSL\* extension: modules (`entities`, `pedestrians`, `signals`, `events`), `show.lp`, `traffic_rules/`, `goals/` |
+| `asp/check/` | checker and trace-following modes used by RQ1 |
 | `examples/` | paper examples `ex1`–`ex6` and TSL* examples in `examples/tslstar/` |
 | `lib/` | the TSL/TSL* library, a Telingo wrapper; imported, not run |
 | `main.py` | command line, built on `lib` |
@@ -103,7 +105,7 @@ Traffic Scenario Logic: A Spatial-Temporal Logic for Modeling and Reasoning of U
 3. Add a map file `map.lp` and the vehicles' initial configuration `car.lp`.
 4. Run Telingo to solve it:
     ```
-    telingo N map.lp car.lp rules.lp show.lp
+    telingo N map.lp car.lp asp/tsl/rules.lp asp/tsl/show.lp
     ```
     where `N` is the number of answer sets you want (0 for all). You can refer to Telingo's document for more usage of other parameters.
 

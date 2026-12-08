@@ -94,10 +94,10 @@ Goals are added the same way, by name: `goals=["conflict"]`,
 
 | Path | Contents |
 |---|---|
-| `asp/rules.lp` | original TSL, unchanged |
-| `asp/tslstar/` | TSL\* modules: `entities`, `pedestrians`, `signals`, `events`, `tr3`–`tr5` |
-| `asp/goals/` | conflict, near-conflict and safe goals |
-| `asp/show_tslstar.lp` | output of the TSL\* atoms |
+| `asp/tsl/` | original TSL, unchanged |
+| `asp/tslstar/` | TSL\* modules: `entities`, `pedestrians`, `signals`, `events`; `show.lp` (output of the TSL\* atoms) |
+| `asp/tslstar/traffic_rules/` | `tr3_red_light`, `tr4_pedestrian_red`, `tr5_no_jaywalking` (selected as TR3–TR5) |
+| `asp/tslstar/goals/` | conflict, near-conflict and safe goals |
 | `asp/check/` | checker mode and trace-following mode |
 | `lib/` (root) | the library through which all Telingo calls go, including projection (`lib.project`, `lib.project_map`) and the checker / trace-following modes (`lib.check_in_tsl`, `lib.follow_in_tslstar`) |
 | `misc/rq1/run_rq1.py` | the experiment: layouts, configurations, reporting; solves only through `lib` |

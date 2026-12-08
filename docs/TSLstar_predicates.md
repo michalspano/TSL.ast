@@ -3,7 +3,7 @@
 This document fixes the ASP vocabulary for TSL\* before any encoding is
 written. It follows the formal definition (RQ1 section, version 2, with
 decisions D1–D5) and the conventions of the existing TSL encoding
-(`asp/rules.lp`).
+(`asp/tsl/rules.lp`).
 
 ## 0. Conventions
 
@@ -16,9 +16,9 @@ decisions D1–D5) and the conventions of the existing TSL encoding
 |---|---|---|
 | `map.lp` | map author or converter (RQ3) | static facts about the road network |
 | `scenario.lp` (replaces `car.lp`) | scenario author | agents, initial scene, goals |
-| `asp/rules.lp` | unchanged (C1) | TSL |
-| `asp/tslstar/*.lp` | new modules | TSL\* rules |
-| `asp/show.lp`, `asp/horizon.lp` | existing, extended | output and repeated-state pruning |
+| `asp/tsl/` (`rules.lp`, `show.lp`, `horizon.lp`) | unchanged (C1) | TSL |
+| `asp/tslstar/*.lp` | new modules and `show.lp` | TSL\* rules and output |
+| `asp/tslstar/traffic_rules/`, `asp/tslstar/goals/` | new, optional | traffic rules, goals |
 
 - **Static** predicates hold at every step (`#program always`). **Dynamic**
   predicates change between steps. **Derived** predicates are computed by the
@@ -138,30 +138,31 @@ on red would count as running the light.
 | `tslstar/pedestrians.lp` | PP1, uniqueness of `ped_at` | PP1 |
 | `tslstar/signals.lp` | SP1, uniqueness of `phase` | SP1 |
 | `tslstar/events.lp` | section 6 | Def. "Conflict and Near Conflict", violations |
-| `tslstar/tr3.lp` | constraint: no `red_run` | TR3 |
-| `tslstar/tr4.lp` | constraint: no `ped_red` | TR4 |
-| `tslstar/tr5.lp` | constraint: no `jaywalk` | TR5 |
-| `goals/conflict.lp` | final: `had_conflict` required | conflict search |
-| `goals/near_conflict.lp` | final: `had_near_conflict` required | near-conflict search |
-| `goals/safe.lp` | no `conflict` at any step | conflict-free scenarios (D5) |
+| `tslstar/traffic_rules/tr3_red_light.lp` | constraint: no `red_run` | TR3 |
+| `tslstar/traffic_rules/tr4_pedestrian_red.lp` | constraint: no `ped_red` | TR4 |
+| `tslstar/traffic_rules/tr5_no_jaywalking.lp` | constraint: no `jaywalk` | TR5 |
+| `tslstar/goals/conflict.lp` | final: `had_conflict` required | conflict search |
+| `tslstar/goals/near_conflict.lp` | final: `had_near_conflict` required | near-conflict search |
+| `tslstar/goals/safe.lp` | no `conflict` at any step | conflict-free scenarios (D5) |
 
 The traffic rules are each one constraint over a violation atom, so they can
 be switched on or off by including the file or not. With all of them
 included, the violation atoms simply never hold.
 
 Typical run (command line):
-`telingo 0 map.lp scenario.lp rules.lp tslstar/entities.lp tslstar/pedestrians.lp tslstar/signals.lp tslstar/events.lp [tslstar/tr3.lp …] [goals/conflict.lp] show.lp`
+`telingo 0 map.lp scenario.lp tsl/rules.lp tslstar/entities.lp tslstar/pedestrians.lp tslstar/signals.lp tslstar/events.lp tsl/show.lp tslstar/show.lp [tslstar/traffic_rules/tr3_red_light.lp …] [tslstar/goals/conflict.lp]` (paths relative to `asp/`; `lib.Problem(...).files()` gives this list)
 
 ## 8. Changes to existing auxiliary files
 
 | File | Change | Why |
 |---|---|---|
-| `horizon.lp` | add `ped_at` and `phase` to `seen/2` | otherwise steps where only a pedestrian moves or a light changes count as repeated states and are pruned |
-| `show_tslstar.lp` (new file; `show.lp` unchanged) | show `ped_at/2`, `phase/2`, `conflict/3`, `near_conflict/3`, `red_run/2`, `ped_red/2`, `jaywalk/2` | output |
-| `main.py` | `solve()` takes a list of extra modules and an option to print models (**not needed**; RQ1 uses `rq1/tslrun.py`) | batch experiments (RQ2) |
+| `tslstar/show.lp` (new file; `tsl/show.lp` unchanged) | show `ped_at/2`, `phase/2`, `conflict/3`, `near_conflict/3`, `red_run/2`, `ped_red/2`, `jaywalk/2` | output |
 
-`rules.lp` is not changed (C1). Changes to `horizon.lp` have no effect when
-there are no pedestrians or controllers, which L0 confirms.
+`asp/tsl/` is not changed at all (C1). `horizon.lp` (repeated-state pruning
+in the original repository) is not loaded by TSL or TSL\* here and was
+therefore left as it is; if it is ever used with TSL\*, `ped_at` and
+`phase` must be added to its `seen/2`, otherwise steps in which only a
+pedestrian moves or a light changes count as repeated states.
 
 ## 9. Well-formedness checks (for a map/scenario checker)
 
@@ -201,7 +202,7 @@ Scenario:
 | $\mathscr{Z}$ | `ped_at(H,Z)` |
 | $\mathscr{G}$ | `phase(J,Ph)` |
 | PP1, SP1 | `pedestrians.lp`, `signals.lp` |
-| TR3, TR4, TR5 | `red_run` + `tr3.lp`, `ped_red` + `tr4.lp`, `jaywalk` + `tr5.lp` |
+| TR3, TR4, TR5 | `red_run` + `tr3_red_light.lp`, `ped_red` + `tr4_pedestrian_red.lp`, `jaywalk` + `tr5_no_jaywalking.lp` |
 | conflict, near conflict | `conflict/3`, `near_conflict/3` |
 | projection $\pi$ | drop all predicates from sections 2–6 and `lonpr` atoms for new points |
 

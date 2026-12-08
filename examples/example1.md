@@ -27,9 +27,13 @@ has_lane(r1,l2).
 left(l1,l2).
 ```
 
-You can create `car.lp` and `map.lp` under the `asp/` folder, then run
+These blocks are stored as `examples/ex1/scenario.lp` and `examples/ex1/map.lp`. Run
 ```shell
-telingo 0 map.lp car.lp rules.lp show.lp
+make run EX=ex1    # or: python main.py --example ex1 --show
+```
+which calls Telingo as
+```shell
+telingo 0 examples/ex1/map.lp examples/ex1/scenario.lp asp/tsl/rules.lp asp/tsl/show.lp --imax=20
 ```
 You will get 4 answer sets:
 ```

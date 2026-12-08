@@ -31,9 +31,13 @@ on_lane(x1,l1).
 on_lane(x1,l2).
 ```
 
-You can create `car.lp` and `map.lp` under the `asp/` folder, then run
+These blocks are stored as `examples/ex2/scenario.lp` and `examples/ex2/map.lp`. Run
 ```shell
-telingo 0 map.lp car.lp rules.lp show.lp
+make run EX=ex2    # or: python main.py --example ex2 --show
+```
+which calls Telingo as
+```shell
+telingo 0 examples/ex2/map.lp examples/ex2/scenario.lp asp/tsl/rules.lp asp/tsl/show.lp --imax=20
 ```
 You will get 2 answer sets:
 ```

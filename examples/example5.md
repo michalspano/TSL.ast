@@ -45,9 +45,13 @@ successor(p2,p1,l3).
 overlap(p1,p2).
 ```
 
-You can create `car.lp` and `map.lp` under the `asp/` folder, then run
+These blocks are stored as `examples/ex5/scenario.lp` and `examples/ex5/map.lp`. Run
 ```shell
-telingo 0 map.lp car.lp rules.lp show.lp
+make run EX=ex5    # or: python main.py --example ex5 --show
+```
+which calls Telingo as
+```shell
+telingo 0 examples/ex5/map.lp examples/ex5/scenario.lp asp/tsl/rules.lp asp/tsl/show.lp --imax=20
 ```
 You will get 2 answer sets:
 ```

@@ -31,9 +31,13 @@ on_lane(x2,l3).
 successor(x1,x2,l1).
 ```
 
-You can create `car.lp` and `map.lp` under the `asp/` folder, then run
+These blocks are stored as `examples/ex4/scenario.lp` and `examples/ex4/map.lp`. Run
 ```shell
-telingo 0 map.lp car.lp rules.lp show.lp
+make run EX=ex4    # or: python main.py --example ex4 --show
+```
+which calls Telingo as
+```shell
+telingo 0 examples/ex4/map.lp examples/ex4/scenario.lp asp/tsl/rules.lp asp/tsl/show.lp --imax=20
 ```
 You will get 2 answer sets:
 ```

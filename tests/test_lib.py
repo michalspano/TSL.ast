@@ -99,3 +99,21 @@ def test_format_trace_groups_atoms():
 
 def test_lib_has_no_entry_point():
     assert not (lib.ROOT / "lib" / "__main__.py").exists()
+
+
+def test_every_encoding_path_exists():
+    """All files named in lib/paths.py exist (guards against moves in asp/)."""
+    from lib import paths
+    files = [paths.RULES, paths.SHOW, paths.SHOW_STAR, *paths.MODULES,
+             *paths.TRAFFIC_RULES.values(), *paths.GOALS.values(),
+             paths.CHECK_COMMON, paths.CHECKER, paths.FOLLOW]
+    missing = [str(f.relative_to(paths.ROOT)) for f in files if not f.is_file()]
+    assert not missing
+
+
+def test_original_tsl_is_kept_apart():
+    """asp/tsl/ holds only the original TSL files (constraint C1)."""
+    from lib import paths
+    assert sorted(f.name for f in paths.TSL.iterdir()) == ["horizon.lp", "rules.lp", "show.lp"]
+    assert all(paths.TSLSTAR in m.parents for m in
+               [*paths.MODULES, *paths.TRAFFIC_RULES.values(), *paths.GOALS.values()])
