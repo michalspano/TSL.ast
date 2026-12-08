@@ -1,4 +1,13 @@
-# TSL
+# TSL*
+
+TODO: write this.
+TODO: distinguish between a replication package (with how RQs were run), and TSL* as a batteries included framework to use (similarly as `main.py` is defined for now for TSL, from before).
+
+* Uses: `telingo`, `matplotlib`, `numpy`.
+
+---
+
+# OLD
 Traffic Scenario Logic: A Spatial-Temporal Logic for Modeling and Reasoning of Urban Traffic Scenarios
 
 使用时态逻辑建模的城市交通场景逻辑
