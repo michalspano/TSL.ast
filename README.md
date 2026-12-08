@@ -1,9 +1,6 @@
-# TSL*
+# `TSL*` (originally `TSL`)
 
-TODO: write this.
-TODO: distinguish between a replication package (with how RQs were run), and TSL* as a batteries included framework to use (similarly as `main.py` is defined for now for TSL, from before).
-
-* Uses: `telingo`, `matplotlib`, `numpy` (and `pytest` for the tests).
+> `telingo`, `matplotlib`, `numpy` (and `pytest` for the tests).
 
 ## Repository layout
 
@@ -82,27 +79,19 @@ list of program files.
 ```
 pip install pytest
 pytest                      # everything
+python -m pytest            # the same as `pytest`
 pytest -m "not solver"      # quick: only tests that do not run Telingo
 pytest -k ex12              # one example
 ```
 
-| File | What it checks |
-|---|---|
-| `tests/test_lib.py` | the library without the solver: output parsing, example resolution, file order, errors |
-| `tests/test_cli.py` | the command line |
-| `tests/test_conservativity.py` | loading TSL* does not change the paper's examples (scenario counts as in the paper) |
-| `tests/test_examples.py` | the TSL* examples produce the events they are designed for |
-
-All test scenarios live in `tests/`; the scripts in `misc/` are experiments,
-not tests.
-
 ## Experiments
 
-`misc/rq1/README.md` (RQ1) and `misc/rq2/README.md` (RQ2).
+`misc/rq1/README.md` (RQ1) and `misc/rq2/README.md` (RQ2) (can invoke via `make` also; see above.)
 
 ---
 
-# OLD
+# OLD (TSL)
+
 Traffic Scenario Logic: A Spatial-Temporal Logic for Modeling and Reasoning of Urban Traffic Scenarios
 
 使用时态逻辑建模的城市交通场景逻辑
